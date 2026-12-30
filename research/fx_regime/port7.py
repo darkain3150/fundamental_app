@@ -18,7 +18,7 @@ def netted(B,tag):
     for j,b in enumerate(B):x=posn(b);g,c,s=pnl(x);k=1/(day_(g).std()+1e-9);G[:,j],K[:,j],SW[:,j]=day_(g)*k,day_(c)*k,day_(s)*k;PX.append((x*k).astype(np.float32))
     A=sum(PX);g,c,s=pnl(A);v=day_(g).std();q=[f'gross {sh_(day_(g)):+.2f}',f'spread cost alone sum {K.sum(1).mean()/v*15.9:.2f} -> netted {day_(c).mean()/v*15.9:.2f}',f'swap sum {SW.sum(1).mean()/v*15.9:.2f} -> netted {day_(s).mean()/v*15.9:.2f}',f'net {sh_(day_(g-c-s)):+.2f}'];print(tag,n,'ALL EQUAL',q,flush=True)
     for basis,Z in(('by gross',G),('by net',G-K-SW)):
-        W=np.zeros((10,n))
+        W=np.zeros((13,n))
         for m in range(1,10):
             i=np.flatnonzero(MOD==m);tr=np.ones(len(MOD),bool);tr[max(0,i[0]-8):i[-1]+9]=False;X=Z[tr];t=X.mean(0)/(X.std(0)+1e-9)*len(X)**.5;w=np.clip(t-.8,0,None);W[m]=w/(np.sqrt(w@np.corrcoef(G[tr].T)@w)+1e-9)
         X=np.zeros((N,28))
@@ -28,7 +28,7 @@ def netted(B,tag):
 @njit(cache=True)
 def acc2(o,h,l,sp,sl,at,di,mon,q,p,d,e,J,R,stop,bk,rk,bud,cap,flim,nb,target):
     "every logic runs by itself inside its budget; joint limits: open risk cap, new entries stop when joint floating loss < flim, all closed at -3.3% day"
-    S=120;n=len(q);sl_=np.full(S,-1);u=np.zeros(S);eq=1.;ptr=0;cd=-1;cm=0;halt=False;done=False;ms=np.zeros((10,nb+1));wd=0.;lo=1.;d0=1.;wf=0.;wshare=np.zeros(nb);nt=np.zeros(nb);mo=0.;pw=np.zeros(nb);pl=np.zeros(nb);wn=np.zeros(nb);par=np.zeros(nb);last=np.zeros(nb);ko=np.zeros(nb);took=np.zeros(n)
+    S=120;n=len(q);sl_=np.full(S,-1);u=np.zeros(S);eq=1.;ptr=0;cd=-1;cm=0;halt=False;done=False;ms=np.zeros((13,nb+1));wd=0.;lo=1.;d0=1.;wf=0.;wshare=np.zeros(nb);nt=np.zeros(nb);mo=0.;pw=np.zeros(nb);pl=np.zeros(nb);wn=np.zeros(nb);par=np.zeros(nb);last=np.zeros(nb);ko=np.zeros(nb);took=np.zeros(n)
     for b in range(len(o)-1):
         for s in range(S):
             i=sl_[s]
@@ -66,11 +66,11 @@ def acc2(o,h,l,sp,sl,at,di,mon,q,p,d,e,J,R,stop,bk,rk,bud,cap,flim,nb,target):
                 if sl_[s]<0:sl_[s]=i;u[s]=rk[i];ko[z]+=rk[i];nt[z]+=1;took[i]=1.;break
     fz=0.
     for z in range(nb):ms[cm,z]=par[z]+fl[z]-last[z]
-    ms[cm,nb]=E-1;return ms[1:],wd,lo,wf,wshare,mo,nt,took
+    ms[cm,nb]=E-1;return ms[1:cm+1],wd,lo,wf,wshare,mo,nt,took
 def abc(B,risk,bud,cap=.021,flim=-.015,target=0.,show_=True,tag=''):
     q=np.concatenate([b.q for b in B]);f=lambda a:np.concatenate([getattr(b,a) for b in B]);bk=np.concatenate([np.full(len(b.q),i) for i,b in enumerate(B)]);rk=np.concatenate([np.full(len(b.q),r) for b,r in zip(B,risk)]);o=np.argsort(q,kind='stable');pp=f('pips')[o]
     r=acc2(M.o,M.h,M.l,M.sp,M.sl,AT5,di,lv.mon,q[o],f('p')[o],f('d')[o],f('e')[o],f('J')[o],f('R')[o],f('stop')[o],bk[o],rk[o],np.asarray(bud,float),cap,flim,len(B),target);ms,wd,lo,wf,ws,mo,nt,tk_=r;k=pp[tk_>0]
-    if show_:print(f"{tag:30s} {ms[:,-1].mean()*100:+5.2f}% {np.round(ms[:,-1]*100,1)} >=4: {(ms[:,-1]>=.0399).sum()} pips {k[k>0].mean():+.1f}/{k[k<=0].mean():+.1f} n {nt.sum()/9:.0f} win {(k>0).mean()*100:.1f} | day {wd*100:.2f} low {lo*100:.1f} worst joint floating {wf*100:.2f} open risk max {mo*100:.2f}",flush=True)
+    if show_:print(f"{tag:30s} {ms[:,-1].mean()*100:+5.2f}% {np.round(ms[:,-1]*100,1)} >=4: {(ms[:,-1]>=.0399).sum()} pips {k[k>0].mean():+.1f}/{k[k<=0].mean():+.1f} n {nt.sum()/NMO:.0f} win {(k>0).mean()*100:.1f} | day {wd*100:.2f} low {lo*100:.1f} worst joint floating {wf*100:.2f} open risk max {mo*100:.2f}",flush=True)
     return r
 if __name__=='__main__':
     if sys.argv[1]=='net':

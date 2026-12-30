@@ -47,7 +47,7 @@ def acc(o,h,l,sp,sl,at,di,q,p,d,e,J,R,stop,rk,b0,b1,cap,target,floor,mode,maxc,c
         i=sl_[s]
         if i>=0:k=p[i];of=0. if d[i]>0 else sp[k];fl+=u[s]*(d[i]*(o[min(b1,len(o)-1),k]+of-e[i])-sl[k])/(at[q[i],k]*stop[i])
     return eq+fl-1,wd,lo,hi,nt,-1
-MB=[np.flatnonzero(lv.mon==m)[0] for m in range(1,10)]+[N-1];WD=np.flatnonzero(ddow<5)
+MB=[np.flatnonzero(lv.mon==m)[0] for m in range(1,NMO+1)]+[N-1];WD=np.flatnonzero(ddow<5)
 def merge(B,w):
     q=np.concatenate([b.q for b in B]);f=lambda a:np.concatenate([getattr(b,a) for b in B]);rk=np.concatenate([np.full(len(b.q),x) for b,x in zip(B,w)]);o=np.argsort(q,kind='stable');return dict(q=q[o],p=f('p')[o],d=f('d')[o],e=f('e')[o],J=f('J')[o],R=f('R')[o],stop=f('stop')[o],rk=rk[o])
 def play(T,target=0.,cap=.021,floor=.932,mode=0,maxc=4,starts=None,scale=1.):

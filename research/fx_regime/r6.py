@@ -4,7 +4,7 @@ import r4;B0=r4.B;B=[];r4.B=B
 b5=Bars(5);b15=Bars(15);b1=Bars(60);A5=AT5
 def bars(b,s,c_=.12,gap=0):
     i,p=np.nonzero(np.nan_to_num(s[:-1]));q=b.e[i]+1;g=(q<N-5);g&=~lv.bad[np.minimum(q,N-1)]&(costA[p]<c_);z=(q[g],p[g],s[i,p][g].astype(int));return once(*z,gap) if gap else z
-wk_o=M.o[W0][WI];mo0=np.array([np.flatnonzero(lv.mon==m)[0] for m in range(1,10)]);mo_o=M.o[mo0][lv.mon-1];d_o=M.o[D0][di]
+wk_o=M.o[W0][WI];mo0=np.array([np.flatnonzero(lv.mon==m)[0] for m in range(1,NMO+1)]);mo_o=M.o[mo0][lv.mon-1];d_o=M.o[D0][di]
 al=np.sign(M.c-mo_o)+np.sign(M.c-wk_o)+np.sign(M.c-d_o);s=np.where((np.abs(al)==3)&(np.abs(np.roll(al,1,0))!=3),np.sign(al),0);B.append(Book('L open prices of month/week/day agree',*bars(b5,s,gap=272),stop=.7,trail=1.2,act=.5,mx=816))
 dz=(M.c-wk_o)/A5;s=np.where((np.sign(M.c-mo_o)==np.sign(M.c-wk_o))&(np.abs(M.c-d_o)<.02*A5)&(np.abs(np.roll(M.c,24,0)-d_o)>.25*A5),np.sign(M.c-mo_o),0);B.append(Book('L return to the day open inside month+week side',*bars(b5,s,gap=272),stop=.4,tp=.8,mx=272))
 rg=b15.h-b15.l;body=np.abs(b15.c-b15.o);e20=ema(b15.c,20);liq=((b15.LM>=480)&(b15.LM<1000))[:,None];s=np.where((body>.75*rg)&(rg>.7*b15.atr)&(b15.v>sh(b15.v))&liq&(np.sign(b15.c-b15.o)==np.sign(b15.c-e20))&(sh(np.sign(b15.c-b15.o))==-np.sign(b15.c-b15.o)),np.sign(b15.c-b15.o),0);i,p=np.nonzero(s[:-1]);g=(costA[p]<.06)&(b15.e[i]<N-5);i,p=i[g],p[g];d=s[i,p].astype(int);st=np.clip(np.where(d>0,b15.c[i,p]-b15.l[i,p],b15.h[i,p]-b15.c[i,p])/AT5[b15.e[i],p],.06,1);B.append(Book('L strong bar in liquid hours, 1R',b15.e[i]+1,p,d,stop=st,tp=st,mx=48))

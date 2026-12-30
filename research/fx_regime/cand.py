@@ -1,5 +1,5 @@
 """Stage 2: idea x side x way out x fundamental permission -> daily marked result in units of the risk per trade. shift>0 = control: same signals moved by whole weeks, so every link with the market is false."""
-import sys;from sig import *
+import sys,os;from sig import *
 EX=dict(trail=(.7,816,1.5,0.),day=(1.,272,0.,0.),swing=(1.2,1360,1.5,.4))
 @njit(cache=True)
 def sim2(o,h,l,at,nite,q,p,d,sp,sl,di,ddx,stop,mx,trail,act):
@@ -37,10 +37,10 @@ def gates(q,p,d,VW):
 def runsig(q,p,d,ex,shift):
     st,mx,tr,ac=EX[ex];q2=(q.astype(np.int64)+shift*5*272)%N;ok=(q2>1400)&(q2<N-5)&~np.isnan(AT5[q2,p]);return q2,ok,(st,mx,tr,ac)
 if __name__=='__main__':
-    lo,hi,shift=map(int,sys.argv[1:4]);A=sum([pd.read_pickle(f'{S}/sig{i}.pkl') for i in range(4)],[])[lo::hi];VV=pd.read_pickle(S+'/sig4.pkl');VW=[v[1] for v in VV.values()];X=[];I_=[]
+    lo,hi,shift=map(int,sys.argv[1:4]);A=sum([pd.read_pickle(f'{S}/sig{i}.pkl') for i in range(4)],[])[lo::hi];VV=pd.read_pickle(S+'/sig4.pkl');VW=[v[1] for v in VV.values()];X=[];I_=[];FREE=os.environ.get('FREE')=='1';TAG='g' if FREE else '';SP,SL,NI=(M.sp*0,M.sl*0,NT*0) if FREE else (M.sp,M.sl,NT)   # FREE = no spread, slippage, swap: is there any direction at all?
     for n,f,q,p,d in A:
         for sd in(1,-1):
             G=gates(q,p,(d*sd).astype(np.int8),VW)
             for ex in EX:
-                q2,ok,a=runsig(q,p,d,ex,shift);J,R,V=sim2(M.o,M.h,M.l,AT5,NT,q2[ok],p[ok].astype(np.int64),(d*sd)[ok].astype(np.int64),M.sp,M.sl,di,ND,*a);x,c_=agg(V,di[q2[ok]],G[ok],ND);k=c_>=45;X.append(x[k]);I_+=[(n,f,sd,ex,u,int(c_[u])) for u in np.flatnonzero(k)]
-    X=np.concatenate(X);np.save(f'{S}/cand_{shift}_{lo}.npy',X);pd.to_pickle(I_,f'{S}/cand_{shift}_{lo}.pkl');print(lo,shift,X.shape,'mean R per day',X.mean())
+                q2,ok,a=runsig(q,p,d,ex,shift);J,R,V=sim2(M.o,M.h,M.l,AT5,NI,q2[ok],p[ok].astype(np.int64),(d*sd)[ok].astype(np.int64),SP,SL,di,ND,*a);x,c_=agg(V,di[q2[ok]],G[ok],ND);k=c_>=5*NMO;X.append(x[k]);I_+=[(n,f,sd,ex,u,int(c_[u])) for u in np.flatnonzero(k)]
+    X=np.concatenate(X);np.save(f'{S}/cand_{TAG}{shift}_{lo}.npy',X);pd.to_pickle(I_,f'{S}/cand_{TAG}{shift}_{lo}.pkl');print(lo,shift,X.shape,'mean R per day',X.mean())

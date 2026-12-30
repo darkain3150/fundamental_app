@@ -1,5 +1,6 @@
 """Books: independent concepts, each with its own where / when / how-in / how-out. Common measuring: net R per trade in stop units, monthly sums, daily marked P&L for correlation."""
 from lib3 import *
+from base import NMO,YEAR
 lc=cur(np.log(M.c));lo8=cur(np.log(M.o));sg8=pd.DataFrame(np.diff(lc,axis=0,prepend=lc[:1])).rolling(2720,min_periods=272).std().to_numpy();PIP=np.where(np.median(M.c,0)>20,.01,.0001);costA=(M.sp+2*M.sl)/np.nanmedian(AT5,0);NT=M.nite.astype(np.int64)
 @njit(cache=True)
 def sim(o,h,l,at,nite,sm,q,p,d,e,stop,mx,tp,trail,act,struct,clock,be,sp,sl,di,nd):
@@ -37,8 +38,8 @@ class Book:
     def row(s):
         w=np.unique(lv.wkid[s.q],return_inverse=True)[1] if len(s.q) else np.zeros(0,int)
         if len(s.q)<15:return [s.name,len(s.q)/9]+[np.nan]*17
-        b=np.bincount(w,s.R);m=np.array([s.P[lv.mon[D0]==i].sum() for i in range(1,10)]);jp=np.array(['JPY' in x for x in PAIRS])[s.p];return [s.name,len(s.q)/9,s.R.mean(),b.sum()/np.sqrt((b**2).sum()),(s.R>0).mean()*100,s.pips[s.R>0].mean(),s.pips[s.R<=0].mean(),s.R[~jp].mean() if (~jp).any() else np.nan,(s.J-s.q).mean()/12]+list(m/(s.P.std()*4.6+1e-9))+[(m>0).sum()]
-COL=['book','n','R','t','win','W','L','nonJ','hrs']+[str(i) for i in range(1,10)]+['pos']
+        b=np.bincount(w,s.R);m=np.array([s.P[lv.mon[D0]==i].sum() for i in range(1,NMO+1)]);jp=np.array(['JPY' in x for x in PAIRS])[s.p];return [s.name,len(s.q)/9,s.R.mean(),b.sum()/np.sqrt((b**2).sum()),(s.R>0).mean()*100,s.pips[s.R>0].mean(),s.pips[s.R<=0].mean(),s.R[~jp].mean() if (~jp).any() else np.nan,(s.J-s.q).mean()/12]+list(m/(s.P.std()*4.6+1e-9))+[(m>0).sum()]
+COL=['book','n','R','t','win','W','L','nonJ','hrs']+[str(i) for i in range(1,NMO+1)]+['pos']
 def table(B,sort=True):
     r=pd.DataFrame([b.row() for b in B],columns=COL);pd.set_option('display.width',240);r=r.sort_values('t',ascending=False) if sort else r;return r
 at_clock=lambda c,days=(0,1,2,3,4):np.array([D0[g]+np.searchsorted(SM[D0[g]:D1[g]],c) for g in range(ND) if ddow[g] in days and D0[g]+np.searchsorted(SM[D0[g]:D1[g]],c)<D1[g]])

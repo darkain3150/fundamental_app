@@ -1,6 +1,6 @@
 """Stage 3: from ALL candidates take 15 logics (different idea each, at most 3 of a family, 2 of a permission). Judged with the month hidden from every choice, and on shifted-market controls."""
 import sys;import numpy as np,pandas as pd
-S='/tmp/claude-0/s/676557179081/scratchpad'
+from base import S
 def load(sh):
     X=np.concatenate([np.load(f'{S}/cand_{sh}_{i}.npy') for i in range(4)]);I=sum([pd.read_pickle(f'{S}/cand_{sh}_{i}.pkl') for i in range(4)],[]);return X.astype(np.float32),I
 def rules(X,mon,keep):

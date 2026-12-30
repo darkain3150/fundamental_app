@@ -1,5 +1,6 @@
 from lib2 import *
 import lv
+from base import NMO
 from lv import M,N,ny,lo_,tk,LM,NM,TM,SM,di,ddow,dow,D0,D1,ND,AT5,B1,B2,CC,PAIRS,cur,index,S
 VOL=np.load(S+('/fx/vol26_c.npy' if lv.CLEAN else '/fx/vol26.npy'))
 class Bars:
@@ -23,7 +24,7 @@ def _day(b):
     for k,f in dict(H=lambda q:H[q].max(0),L=lambda q:W[q].min(0),C=lambda q:C_[q[-1]],O=lambda q:O[q[0]]).items():
         w=np.array([f(np.flatnonzero(wi==i)) for i in range(len(u))]);T['W'+k]=np.vstack([np.full((1,28),np.nan),w[:-1]])[wi][b.d]
         if k=='O':T['WO0']=w[wi][b.d]
-    mo=lv.mon[D0];f0=np.array([np.flatnonzero(mo==q)[0] for q in range(1,10)]);T['MO0']=O[f0[mo-1]][b.d];return T
+    mo=lv.mon[D0];f0=np.array([np.flatnonzero(mo==q)[0] for q in range(1,NMO+1)]);T['MO0']=O[f0[mo-1]][b.d];return T
 day=lambda b:b.memo('day',lambda:_day(b))
 def sofar(b,x,f):return D_(x).groupby(b.d).transform('cummax' if f=='max' else 'cummin').to_numpy()
 hod=lambda b:b.memo('hod',lambda:(sofar(b,b.h,'max'),sofar(b,b.l,'min')))
