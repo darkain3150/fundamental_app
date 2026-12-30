@@ -1,0 +1,45 @@
+#!/usr/bin/env python3
+"""rules_gate.py の点検。一時フォルダの複製に対して実行し、本物の記録には触れない。"""
+import json, os, shutil, subprocess, sys, tempfile, uuid
+SRC = os.path.realpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "../.."))
+T = tempfile.mkdtemp(); R = os.path.join(T, "repo"); W = os.path.join(R, "docs/work")
+shutil.copytree(os.path.join(SRC, "docs/work"), W)
+run = lambda *a: subprocess.run(a, cwd=R, check=True, capture_output=True)
+subprocess.run(["git", "init", "-q", "--bare", T + "/remote"], check=True)
+run("git", "init", "-q", "-b", "t"); run("git", "remote", "add", "origin", T + "/remote")
+def push():
+    run("git", "add", "-A"); run("git", "-c", "user.name=t", "-c", "user.email=t@example.invalid", "-c", "commit.gpgsign=false", "commit", "-qm", "t"); run("git", "push", "-qu", "origin", "t")
+push()
+sid = "test-" + uuid.uuid4().hex; fails = 0
+def hook(ev, **kw):
+    p = subprocess.run([sys.executable, os.path.join(SRC, ".claude/hooks/rules_gate.py")], input=json.dumps({"hook_event_name": ev, "session_id": sid, **kw}),
+                       capture_output=True, text=True, env={**os.environ, "CLAUDE_PROJECT_DIR": R})
+    assert p.returncode == 0, p.stderr
+    return json.loads(p.stdout) if p.stdout.strip() else {}
+def denied(tool="Bash", **ti): return hook("PreToolUse", tool_name=tool, tool_input=ti).get("hookSpecificOutput", {}).get("permissionDecision") == "deny"
+def check(name, ok):
+    global fails; fails += not ok; print("OK  " if ok else "NG  ", name)
+def read(n, **k): hook("PostToolUse", tool_name="Read", tool_input={"file_path": f"{W}/{n}", **k}, tool_response={})
+def log(body):
+    p = W + "/task_log.md"; s = open(p).read(); i = s.index("## T"); open(p, "w").write(s[:i] + body + "\n" + s[i:])
+FILES = ["rules.md", "rules_trading.md", "findings.md", "wiki.md", "data_profiles.md"]
+c = hook("SessionStart", source="startup")["hookSpecificOutput"]["additionalContext"]; check("開始時に指摘と知見の一覧を渡す", "F001" in c and "W001" in c and len(c) < 10000)
+hook("UserPromptSubmit", prompt="x")
+check("未読なら実行を拒否", denied(command="python3 a.py")); check("未読ならコード編集を拒否", denied("Edit", file_path=R + "/app.py")); check("未読ならサブエージェント起動を拒否", denied("Agent", prompt="x"))
+check("閲覧だけのコマンドは許可", not denied(command="cat a.md | head -3 && git status"))
+for x in ("cat a > b", "echo $(rm x)", "ls; rm x", "git push", "ls\nrm x", "ls & rm x", "git diff --output=x"): check(f"閲覧に見せた変更を拒否: {x!r}", denied(command=x))
+check("記録ファイルの編集は許可", not denied("Edit", file_path=W + "/task_log.md"))
+for n in FILES[:-1]: read(n)
+read(FILES[-1], offset=1, limit=2); check("一部だけの読みは未読扱い", denied(command="python3 a.py")); read(FILES[-1])
+check("全文既読でも着手記録がなければ拒否", denied(command="python3 a.py"))
+B = "## T998 t\n- 知見に基づく推論: {}\n- 知見にない新規の推論: b\n- 枝分け: c\n"
+log(B.format("引用なし")); check("番号の引用がなければ拒否", denied(command="python3 a.py"))
+log(B.format("W999 を使う")); check("実在しない番号なら拒否", denied(command="python3 a.py"))
+log(B.format("W004 と F001 を使う")); check("そろえば許可", not denied(command="python3 a.py"))
+check("記録なしの終了を差し戻す", hook("Stop").get("decision") == "block"); check("差し戻しは繰り返さない", not hook("Stop", stop_hook_active=True))
+log(B.format("W004") + "- 結果: d\n- 記録: W004\n"); check("未コミットの終了を差し戻す", hook("Stop").get("decision") == "block")
+push(); check("記録とプッシュ後は終了できる", not hook("Stop"))
+hook("UserPromptSubmit", prompt="y"); check("次の依頼では新しい着手記録を要求", denied(command="python3 a.py")); check("作業のない会話は止めない", not hook("Stop"))
+log(B.format("W004")); check("既読は依頼をまたいで有効", not denied(command="python3 a.py"))
+hook("SessionStart", source="compact"); check("圧縮後は読み直しを要求", denied(command="python3 a.py"))
+shutil.rmtree(T); print("失敗", fails); sys.exit(bool(fails))

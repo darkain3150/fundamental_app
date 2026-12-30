@@ -1,0 +1,209 @@
+#!/usr/bin/env python3
+"""ルール・指摘・知見の参照と記録を義務付けるフック。仕様は docs/work/rules.md の R13。
+
+SessionStart     既読状態を消し、指摘と知見の一覧を提示する(開始・再開・圧縮後)
+UserPromptSubmit 依頼ごとに着手記録を求める状態へ戻す
+PostToolUse      Read で実際に読んだ行を記録する
+PreToolUse       全文既読と着手記録がそろうまで、作業系ツールを拒否する
+Stop             結果の記録とコミットがなければ終了を差し戻す
+"""
+import hashlib, json, os, re, shlex, subprocess, sys, tempfile
+
+ROOT = os.path.realpath(os.environ.get("CLAUDE_PROJECT_DIR") or os.path.join(os.path.dirname(os.path.abspath(__file__)), "../.."))
+WORK = os.path.join(ROOT, "docs/work")
+REQUIRED = ["rules.md", "rules_trading.md", "findings.md", "wiki.md", "data_profiles.md"]
+LOG = os.path.join(WORK, "task_log.md")
+START = ["知見に基づく推論", "知見にない新規の推論", "枝分け"]
+READONLY = {"ls", "cat", "head", "tail", "grep", "rg", "wc", "pwd", "echo", "file", "stat", "date"}
+GIT_READONLY = {"status", "log", "diff", "show"}
+
+
+def text(path):
+    try:
+        with open(path, encoding="utf-8") as f:
+            return f.read()
+    except FileNotFoundError:
+        return ""
+
+
+def digest(path):
+    return hashlib.sha256(text(path).encode()).hexdigest()
+
+
+def state_path(sid):
+    d = os.path.join(tempfile.gettempdir(), f"claude-rules-gate-{os.getuid()}")
+    os.makedirs(d, mode=0o700, exist_ok=True)
+    return os.path.join(d, re.sub(r"[^\w-]", "_", sid) + ".json")
+
+
+def fresh():
+    return {"read": {}, "log": digest(LOG), "worked": False}
+
+
+def load(sid):
+    try:
+        with open(state_path(sid)) as f:
+            return json.load(f)
+    except (FileNotFoundError, ValueError):
+        return fresh()
+
+
+def save(sid, st):
+    tmp = f"{state_path(sid)}.{os.getpid()}"
+    with open(tmp, "w") as f:
+        json.dump(st, f)
+    os.replace(tmp, state_path(sid))
+
+
+def index():
+    rows = [l for n in ("findings.md", "wiki.md") for l in text(os.path.join(WORK, n)).splitlines()
+            if re.match(r"\| [FW]\d{3} ", l)]
+    return "\n".join(rows)
+
+
+def known_ids():
+    return set(re.findall(r"^\| ([FW]\d{3}) ", index(), re.M))
+
+
+def unread(st):
+    out = []
+    for n in REQUIRED:
+        total = len(text(os.path.join(WORK, n)).splitlines())
+        got = set()
+        for a, b in st["read"].get(n, []):
+            got.update(range(a, b + 1))
+        # 既読後に自分で追記した行まで読み直しを求めないよう、既読時点の行数で判定する
+        need = min(total, st.get("total", {}).get(n, total))
+        if not set(range(1, need + 1)) <= got:
+            out.append(f"docs/work/{n}")
+    return out
+
+
+def entry():
+    """task_log.md の先頭(最新)の記録"""
+    parts = re.split(r"^(?=## T\d{3} )", text(LOG), flags=re.M)
+    return parts[1] if len(parts) > 1 else ""
+
+
+def field(e, name):
+    m = re.search(rf"^- {re.escape(name)}[ \t]*[::][ \t]*(.*(?:\n[ \t]+.*)*)", e, re.M)
+    return m.group(1).strip() if m else ""
+
+
+def log_problems(st):
+    if digest(LOG) == st["log"]:
+        return ["今回の依頼の着手記録が docs/work/task_log.md にない(先頭に追加する)"]
+    e = entry()
+    bad = [f"最新の着手記録に「{n}」がない" for n in START if not field(e, n)]
+    cited = set(re.findall(r"[FW]\d{3}", field(e, START[0])))
+    if known_ids() and not cited & known_ids():
+        bad.append("「知見に基づく推論」に、実在する F番号・W番号の引用がない(該当がなければ最も近い番号と、使えない理由を書く)")
+    if cited - known_ids():
+        bad.append("存在しない番号を引用している: " + ", ".join(sorted(cited - known_ids())))
+    return bad
+
+
+def readonly(cmd):
+    if re.search(r"[`>]|\$\(|<\(", re.sub(r"2>(&1|/dev/null)", "", cmd)):
+        return False
+    try:
+        lex = shlex.shlex(cmd.replace("\n", ";"), posix=True, punctuation_chars="|&;")
+        lex.whitespace_split = True
+        words = list(lex)
+    except ValueError:
+        return False
+    seg, segs = [], []
+    for w in words + [";"]:
+        if set(w) <= set("|&;"):
+            segs.append(seg)
+            seg = []
+        else:
+            seg.append(w)
+    for s in filter(None, segs):
+        if s[0] == "cd" and len(s) == 2:
+            continue
+        if s[0] == "git" and len(s) > 1 and s[1] in GIT_READONLY and not any(a.startswith("--output") for a in s):
+            continue
+        if s[0] not in READONLY or (s[0] == "rg" and any(a.startswith("--pre") for a in s)):
+            return False
+    return True
+
+
+def exempt(tool, ti):
+    if tool == "Bash":
+        return readonly(ti.get("command", ""))
+    if tool in ("Edit", "Write", "NotebookEdit"):
+        p = os.path.realpath(ti.get("file_path") or ti.get("notebook_path") or "")
+        return p.startswith(WORK + os.sep)
+    return False
+
+
+def git(*a):
+    return subprocess.run(["git", "-C", ROOT, *a], capture_output=True, text=True, timeout=15)
+
+
+def emit(event, **kw):
+    print(json.dumps({"hookSpecificOutput": {"hookEventName": event, **kw}}, ensure_ascii=False))
+
+
+def main():
+    d = json.load(sys.stdin)
+    ev, sid = d.get("hook_event_name", ""), d.get("session_id", "none")
+    sub = bool(d.get("agent_id"))
+
+    if ev == "SessionStart":
+        st = load(sid)
+        st["read"], st["total"] = {}, {}
+        save(sid, st)
+        emit(ev, additionalContext="【作業ルール】作業の前に docs/work の " + "、".join(REQUIRED) +
+             " を Read で全文読み、docs/work/task_log.md の先頭に着手記録を書くこと。そろうまで作業系ツールは拒否される。\n登録済みの指摘(F)と知見(W):\n" + index())
+    elif ev == "SubagentStart":
+        emit(ev, additionalContext="このリポジトリの規則: docs/work/rules.md を Read で読んで従う。推測で答えず、確認していないことは未確認と書く。関係する指摘(F)と知見(W)は docs/work の findings.md と wiki.md を読む。\n" + index())
+    elif ev == "UserPromptSubmit" and not sub:
+        st = load(sid)
+        st["log"], st["worked"] = digest(LOG), False
+        save(sid, st)
+        emit(ev, additionalContext="【作業ルール】この依頼で作業するなら、先に task_log.md の先頭へ着手記録(知見に基づく推論/知見にない新規の推論/枝分け)を書く。指摘を受けた場合は findings.md に起票する。未読: " +
+             ("、".join(unread(st)) or "なし") + "\n" + index())
+    elif ev == "PostToolUse" and d.get("tool_name") == "Read" and not sub:
+        p = os.path.realpath(d["tool_input"].get("file_path", ""))
+        n = os.path.basename(p)
+        if os.path.dirname(p) == WORK and n in REQUIRED:
+            total = len(text(p).splitlines())
+            resp = d.get("tool_response")
+            f = (resp.get("file") if isinstance(resp, dict) else None) or {}
+            a = f.get("startLine") or d["tool_input"].get("offset") or 1
+            cnt = f.get("numLines") or d["tool_input"].get("limit") or total
+            st = load(sid)
+            st["read"].setdefault(n, []).append([a, a + cnt - 1])
+            st.setdefault("total", {})[n] = total
+            save(sid, st)
+    elif ev == "PreToolUse" and not sub:
+        if exempt(d.get("tool_name"), d.get("tool_input") or {}):
+            return
+        st = load(sid)
+        bad = [f"未読: {p}(Read で全文を読む)" for p in unread(st)] + log_problems(st)
+        if bad:
+            emit(ev, permissionDecision="deny", permissionDecisionReason="作業ルール R07/R13 により停止。\n- " + "\n- ".join(bad))
+        elif not st["worked"]:
+            st["worked"] = True
+            save(sid, st)
+    elif ev == "Stop" and not sub:
+        st = load(sid)
+        if not st["worked"] or d.get("stop_hook_active") or d.get("background_tasks"):
+            return
+        e, bad = entry(), []
+        for n in ("結果", "記録"):
+            if not field(e, n):
+                bad.append(f"task_log.md の最新の記録に「{n}」がない(記録には更新した F/W/R 番号、なければ「なし」と理由)")
+        if git("status", "--porcelain", "--", "docs/work").stdout.strip():
+            bad.append("docs/work に未コミットの記録がある")
+        up = git("rev-list", "--count", "@{u}..HEAD")
+        if up.returncode or up.stdout.strip() != "0":
+            bad.append("未プッシュのコミットがある、または追跡先ブランチがない")
+        if bad:
+            print(json.dumps({"decision": "block", "reason": "作業ルール R08/R13: 作業後の記録が未完了。\n- " + "\n- ".join(bad)}, ensure_ascii=False))
+
+
+if __name__ == "__main__":
+    main()

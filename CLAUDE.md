@@ -4,15 +4,17 @@
 
 @docs/work/rules.md
 
-## 作業前(必須)
-1. 上記ルール(厳守数値を含む)を確認する
-2. `docs/work/findings.md`(過去の指摘)を Read で読む
-3. `docs/work/wiki.md`(知見)を Read で読む
+## 作業前(必須。フックが強制する)
+1. `docs/work/` の `rules.md`、`rules_trading.md`、`findings.md`、`wiki.md`、`data_profiles.md` を Read で全文読む
+2. `docs/work/task_log.md` の先頭に着手記録を書く。使う指摘(F)・知見(W)の番号を引用し、知見に基づく推論と新規の推論を分ける
+3. データを検証に使うときは、先に `data_profiles.md` の台帳を作る(R12)
 
 会話の要約に残っている内容で代用せず、必ずファイル本体を読む。
 
-## 作業後(必須)
-1. 指摘を受けていれば `docs/work/findings.md` に起票/更新する
-2. 得られた知見を `docs/work/wiki.md` に追記する
-3. ユーザーが新たに指定したルール・数値を `docs/work/rules.md` に追記する
-4. 記録をコミットし、作業ブランチへプッシュする(コンテナは破棄されるため)
+## 作業後(必須。フックが確認する)
+1. 指摘を受けていれば `findings.md` に起票/更新する
+2. 得られた知見を `wiki.md` に追記する
+3. ユーザーが新たに指定したルール・数値を `rules.md` に追記する
+4. `task_log.md` に「結果」と「記録」(更新した番号)を書き、コミットして作業ブランチへプッシュする
+
+フックの本体は `.claude/hooks/rules_gate.py`、点検は `python3 .claude/hooks/test_rules_gate.py`。
