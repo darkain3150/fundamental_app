@@ -1,0 +1,54 @@
+EXIT value left after leaving minus look-away exits, % of day range (NEGATIVE = leaving was right)
+                                                          frame  neutral  breakout  reversal  trendpull  neutral t  breakout t  reversal t  trendpull t  tail+  keep  used  hours
+name                                                                                                                                                                             
+four-hour low broken while in profit     control changed hands      -3.3      -4.6      -4.6       -5.7       -2.1        -2.7        -2.6         -3.5  -0.21   5.3  0.75  32.71
+trail follows two-hour low               protect what was earne     -2.9      -2.3      -5.2       -3.8       -2.1        -1.7        -2.5         -2.7  -0.31   6.1  0.77  28.98
+steady grind stalls                      holders under pressure     -1.4      -4.0      -4.7       -2.3       -1.1        -2.4        -2.7         -1.4  -0.27   7.2  0.67  40.05
+wick rejection at the best               holders under pressure     -4.5      -2.5      -3.4       -1.0       -2.6        -1.5        -2.0         -0.6  -0.30   5.1  0.68  34.72
+three pushes up                          holders under pressure     -2.9      -2.9      -5.2       -1.3       -1.4        -1.7        -2.5         -0.7  -0.30   9.4  0.60  39.68
+yesterday extreme reached                     room that remains     -3.5      -4.2      -1.8       -1.1       -2.1        -2.3        -0.8         -0.8  -0.43   4.1  0.70  34.90
+new high on thin volume                           participation     -3.4      -4.2      -5.9        2.3       -1.1        -1.6        -2.3          0.7  -0.05   2.9  0.25  56.97
+deep limit 1.0                              path tells the odds     -7.0      -4.9      -3.2       -2.3       -1.6        -1.1        -0.9         -0.7   1.61  -0.6  0.34  55.61
+currency gap of 4h turned                evidence from other ma     -0.6      -0.5      -1.0       -0.8       -1.1        -0.7        -1.0         -1.2   0.20  -0.4  1.00   6.68
+keep 60 percent of best                  protect what was earne     -1.8      -1.7      -1.6       -0.9       -1.1        -1.1        -1.1         -0.5  -0.31   6.5  0.69  35.33
+volume surge without progress                     participation     -0.8      -1.0      -3.2        1.0       -0.6        -0.8        -2.2          0.7   0.39   0.0  0.88  22.81
+half range earned                             room that remains     -3.5      -0.3      -3.8        1.5       -1.6        -0.1        -1.7          0.6  -0.36  12.6  0.63  38.46
+drift flattened                          information has a life     -1.2      -0.3      -4.2       -0.2       -0.5        -0.1        -1.9         -0.1  -0.04   4.8  0.33  47.75
+leave after 2 hours                      information has a life     -0.0      -0.0       0.0       -0.0       -1.0        -0.9         0.1         -0.3   0.00   0.0  1.00   2.00
+first hour all against                       the premise failed     -3.0       0.1      -1.3       -1.7       -1.0         0.0        -0.3         -0.6   0.07  -0.6  0.12  59.74
+accelerating trail                       protect what was earne     -0.2      -1.1      -0.8        0.1       -0.2        -0.8        -0.6          0.1   0.92  -1.8  1.00  21.31
+friday evening                               the flow goes home     -0.1      -2.0      -0.6        0.7       -0.1        -1.3        -0.4          0.3  -0.05   1.1  0.60  47.60
+no progress in 4 hours                   information has a life     -0.6      -0.9       0.1        0.7       -1.1        -0.8         0.0          0.6   0.07  -2.5  0.46  38.28
+shock bar against                        volatility state chang      0.1       0.8      -4.6        1.2        0.1         0.4        -2.0          0.7   0.53  -1.2  0.67  40.94
+basket stretched our way                 evidence from other ma     -0.5       0.1      -1.6        1.4       -0.3         0.0        -0.9          0.9  -0.21   3.0  0.69  35.99
+pair rose but basket did not             evidence from other ma      1.0      -2.8      -3.2        5.9        0.2        -0.4        -0.7          0.7   0.06  -0.8  0.09  64.64
+one-hour basket shock against            evidence from other ma     -0.1      -0.2       1.7       -1.8       -0.1        -0.3         2.1         -1.9   0.52  -0.4  0.97  11.44
+lower high then lower low                control changed hands       0.3       0.1      -0.4       -0.2        0.5         0.1        -0.4         -0.3   0.13  -0.6  1.00   6.43
+fast average crosses back                control changed hands      -0.5       1.2       0.1       -1.2       -0.7         2.0         0.1         -1.5   0.16  -0.6  1.00  10.90
+daily currency gap turned                evidence from other ma     -0.1      -1.0       0.4        0.0       -0.1        -0.6         0.7          0.0   0.53  -2.6  0.98  13.05
+one-hour swing low broken                control changed hands       0.8       0.1      -0.8       -0.6        2.1         0.2        -0.9         -1.4   0.24  -0.0  1.00   1.51
+volatility died                          volatility state chang      0.8       0.8      -1.3       -0.4        1.1         1.1        -1.6         -0.5  -0.10   0.2  1.00   9.87
+entry price after half range             protect what was earne      4.5      -1.5      -4.1        1.6        1.6        -0.3        -1.5          0.5   0.03   5.5  0.35  55.69
+leave after one day                      information has a life      0.0       0.0      -0.0        0.0        0.3         0.3        -0.5          0.2  -0.00   0.0  1.00  22.67
+end of New York day                          the flow goes home      1.0      -0.4      -2.5        2.1        1.1        -0.4        -2.4          1.9  -0.08   1.0  1.00  10.70
+interest dried up                                 participation     -0.6       1.6      -0.6        0.6       -0.8         1.3        -0.5          0.6  -0.02  -0.7  0.71  34.40
+one daily range earned                        room that remains     -0.1      -3.0       3.7        4.1       -0.0        -1.1         0.8          1.1  -0.19   2.7  0.34  55.52
+chandelier 0.5 range                     protect what was earne     -0.4       1.1       0.5        0.0       -0.4         1.0         0.4          0.0   0.96  -3.1  0.98  15.96
+inefficient path                            path tells the odds      0.2       0.5      -0.6       -0.1        0.8         1.2        -0.9         -0.1  -0.07  -0.3  1.00   5.20
+shock bar in favour                      volatility state chang     -1.0       3.0      -2.0        3.2       -0.5         1.3        -1.0          1.2   0.12   1.5  0.67  40.87
+end of London                                the flow goes home      1.6       1.0      -3.5        1.3        2.2         1.0        -3.1          1.4  -0.13   2.1  1.00   9.63
+before New York opens                        the flow goes home     -0.0       1.6       0.6       -0.7       -0.0         1.5         0.7         -0.6   0.05  -0.6  1.00  11.45
+volatility doubled                       volatility state chang      0.4       1.9      -2.3        2.1        0.4         1.4        -1.3          1.2   0.28   0.1  0.72  31.20
+closes below entry after showing profit      the premise failed      3.1      -1.4       0.3        0.2        2.0        -0.7         0.2          0.1   0.06  -1.3  0.60  40.34
+loud and going nowhere                   volatility state chang      1.2      -0.3      -0.5        1.3        1.6        -0.3        -0.5          1.3   0.05  -0.1  1.00  12.41
+winners never go this deep                  path tells the odds      0.2       1.2       0.8        3.6        0.1         0.4         0.4          1.8   1.72  -5.2  0.63  38.15
+five-day stretch reached                      room that remains      1.0       1.0       4.8        7.0        0.2         0.3         0.7          1.6  -0.06  -1.1  0.14  61.47
+too fast too soon                        holders under pressure     11.7       5.0       9.4        1.1        1.2         0.5         1.0          0.1  -0.00   0.9  0.05  64.54
+day range already used                        room that remains      2.0       3.0       3.4        7.8        0.5         0.7         0.6          1.4  -0.05   1.0  0.28  55.78
+steps of half range                      protect what was earne      6.7      -3.5       5.1        4.0        2.0        -0.8         1.4          0.7  -0.09   0.3  0.24  60.62
+volume climax in favour                           participation      2.3      -0.1       4.7        6.1        0.8        -0.0         1.2          1.8   0.26   0.3  0.49  47.75
+no progress in a day                     information has a life      1.1       0.8       1.4        4.0        1.0         0.7         1.0          3.0   0.18  -4.4  0.40  50.08
+gives back the pre-entry hour                the premise failed      3.1       3.1       0.7        1.8        3.4         1.8         0.7          1.5   0.98  -3.2  0.85  17.00
+shallow limit 0.25                          path tells the odds      2.2       3.2       1.9        3.6        1.7         2.4         1.2          2.7   1.50  -5.5  0.81  22.53
+failed recovery                              the premise failed      1.5       3.1       3.3        5.1        1.2         2.4         2.2          2.8   1.07  -6.4  0.75  28.80
+underwater most of the time                 path tells the odds      3.8       4.7       3.8        3.4        2.3         3.3         3.2          2.6   0.66  -6.5  0.73  32.45

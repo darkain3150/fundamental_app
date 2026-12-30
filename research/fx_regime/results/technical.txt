@@ -1,0 +1,45 @@
+TECHNICAL methods 339 cells 1814 | few 25 error 0 []
+best |t| real 3.09 placebo median 3.23 90% 3.77 | share |t|>2 real 0.041 placebo 0.036
+          cells   sig  fast  slow
+fam                              
+CANDLE      172  0.08  0.08  0.00
+CURRENCY    136  0.02  0.17  0.00
+INDEX        30  0.03  0.03  0.00
+LEVEL       140  0.05  0.24  0.03
+MA          144  0.01  0.09  0.00
+OSC         264  0.04  0.03  0.00
+RELATION     68  0.10  0.15  0.00
+SESSION      92  0.02  0.13  0.01
+STAT        108  0.05  0.28  0.00
+STRUCT      210  0.02  0.06  0.00
+TREND       150  0.02  0.06  0.00
+VOL         180  0.02  0.23  0.01
+VOLUME      120  0.11  0.12  0.02
+consistent 249
+                        name tf  bar        n   edge      t     h1     h2   nonJ  ex3wk  time  time_t      fam
+          awesome twin peaks  b  0.2  552.444  0.039  3.095  0.038  0.040  0.042  0.028 0.890  -2.217      OSC
+            effort no result  a  0.5  124.333  0.066  2.741  0.066  0.065  0.095  0.040 0.775  -2.390   VOLUME
+          chaikin money flow  a  0.2 2872.667 -0.019 -2.736 -0.029 -0.008 -0.021 -0.012 0.958  -0.758   VOLUME
+           prev close magnet  b  0.2  144.333 -0.085 -2.716 -0.047 -0.141 -0.089 -0.052 0.711  -3.669    LEVEL
+    first component momentum  a  0.5  693.444 -0.049 -2.701 -0.058 -0.039 -0.053 -0.031 0.945  -0.909 RELATION
+       variance ratio regime  a  0.2 2905.778  0.016  2.671  0.020  0.011  0.017  0.010 0.902  -1.920     STAT
+                         smi  c  0.2   70.778 -0.073 -2.668 -0.065 -0.082 -0.069 -0.043 0.889  -1.945      OSC
+     wick imbalance vs drift  a  0.5  926.889 -0.026 -2.663 -0.024 -0.029 -0.023 -0.015 0.960  -0.901   CANDLE
+ usd leads commodity crosses  b  0.2   67.333 -0.111 -2.660 -0.119 -0.101 -0.140 -0.056 0.533  -3.314 RELATION
+              cci zero cross  c  0.2  331.111 -0.030 -2.645 -0.028 -0.033 -0.027 -0.017 0.899  -2.253      OSC
+              a/d oscillator  c  0.2  382.444 -0.032 -2.631 -0.026 -0.040 -0.029 -0.018 0.913  -1.703   VOLUME
+             macd divergence  b  0.2  399.889  0.034  2.576  0.034  0.033  0.037  0.023 0.907  -1.679      OSC
+          entropy low follow  b  0.5   33.444 -0.115 -2.550 -0.167 -0.041 -0.081 -0.068 0.957  -0.549     STAT
+             fib 0.62 bounce  c  0.2   52.889  0.061  2.528  0.079  0.041  0.063  0.036 1.063   0.888   STRUCT
+      volume climax reversal  b  0.2   36.222  0.133  2.495  0.171  0.056  0.157  0.050 0.403  -3.298   VOLUME
+           double inside bar  b  0.5   50.889 -0.079 -2.482 -0.095 -0.062 -0.086 -0.045 0.970  -0.467      VOL
+ rolling regression forecast  c  0.2   22.444  0.113  2.479  0.229  0.085  0.089  0.056 0.838  -2.203     STAT
+                key reversal  c  0.2   50.556 -0.076 -2.477 -0.077 -0.074 -0.064 -0.036 0.833  -1.900   CANDLE
+              vwap day cross  a  0.2 2027.667 -0.012 -2.474 -0.011 -0.013 -0.009 -0.007 0.994  -0.097    LEVEL
+          value area 80 rule  b  0.5  116.889  0.069  2.473  0.117  0.002  0.071  0.040 0.996  -0.072    LEVEL
+        volume thrust follow  c  0.2   22.889 -0.159 -2.472 -0.098 -0.267 -0.178 -0.075 0.441  -2.464   VOLUME
+              doji after run  a  0.5  549.556 -0.027 -2.453 -0.019 -0.037 -0.023 -0.015 0.916  -1.890   CANDLE
+                   belt hold  b  0.2   99.889  0.051  2.449  0.085  0.016  0.046  0.030 0.750  -3.239   CANDLE
+currency volume surge follow  a  0.2 1828.111 -0.020 -2.416 -0.017 -0.023 -0.021 -0.011 0.560  -4.231 CURRENCY
+       swing liquidity sweep  a  0.2 1493.444 -0.014 -2.398 -0.016 -0.012 -0.011 -0.008 0.969  -0.478   STRUCT
+          rsi14 leaves 30/70  b  0.2  374.222  0.031  2.387  0.032  0.030  0.028  0.020 0.863  -1.729      OSC

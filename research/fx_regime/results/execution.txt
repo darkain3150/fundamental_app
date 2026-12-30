@@ -1,0 +1,51 @@
+EXECUTION (units: spreads). market now shortfall {'neutral': 0.59, 'breakout': 0.59, 'reversal': 0.59, 'trendpull': 0.59}
+                                                           frame  neutral  breakout  reversal  trendpull  neutral t  breakout t  reversal t  trendpull t  fill  adverse   wait    risk
+name                                                                                                                                                                                  
+first opposite minute                        minute-scale rhythm     0.04      0.03      0.04       0.08        2.6         1.1         1.2          2.4  1.00     0.11   2.04   40.92
+lowest of last 15 minutes holds 3            minute-scale rhythm     0.08     -0.09      0.02       0.13        2.3        -1.3         0.2          2.1  1.00     0.14  15.07  100.15
+wait until both legs dipped                  which leg is moving    -0.01      0.02     -0.06       0.14       -0.2         0.2        -0.9          2.4  1.00     0.08  19.89  105.75
+skip if a spike just happened         avoid the informed counter     0.02     -0.01      0.00       0.06        1.6        -0.3         0.1          2.2  1.00     0.07   1.16   36.18
+step off the round minute                     clock of liquidity     0.05     -0.06     -0.00       0.07        2.3        -1.6        -0.1          1.7  1.00     0.08   3.00   48.19
+rest at own side of the spread        patience against immediacy     0.04     -0.03     -0.01       0.04        0.5        -0.3        -0.1          0.5  0.71    -0.65  10.95  142.37
+two sigma flush                              minute-scale rhythm    -0.02     -0.03     -0.06       0.15       -0.4        -0.3        -0.7          2.0  1.00     0.06  35.63  128.43
+rest then cross at 15 min             patience against immediacy     0.05     -0.08     -0.03       0.09        2.4        -2.0        -0.5          2.7  1.00    -0.37   9.01   57.00
+below 20-min average                         minute-scale rhythm     0.10     -0.19     -0.04       0.16        2.8        -2.2        -0.8          2.5  1.00     0.05  11.84   84.12
+cancel if target side goes first               control of regret     0.06      0.10     -0.16       0.02        0.6         0.5        -1.2          0.2  0.63    -0.70  24.48  215.56
+market now                            patience against immediacy     0.00      0.00      0.00       0.00        0.0         0.0         0.0          0.0  1.00     0.05   0.00    1.00
+half now half resting                      average out the noise     0.02     -0.03     -0.07       0.07        1.0        -0.7        -1.5          1.9  1.00    -0.19  16.93   60.59
+market when wild, rest when calm             state of volatility     0.04     -0.08      0.02       0.01        2.3        -2.3         0.5          0.4  1.00    -0.19   8.14   47.61
+front loaded clips                         average out the noise     0.00     -0.08     -0.02       0.04        0.4        -2.7        -0.9          1.4  1.00     0.04   4.50   33.79
+rest one 5-min sigma better           patience against immediacy     0.06      0.00     -0.14       0.02        0.6         0.0        -1.2          0.2  0.60    -0.78  16.46  211.59
+enter after cooling                          state of volatility     0.08     -0.20     -0.05       0.10        2.3        -2.1        -0.7          1.6  1.00     0.04  15.48  104.77
+chase when 1 sigma away                        control of regret     0.03     -0.06     -0.07       0.04        0.8        -1.2        -1.6          0.8  1.00    -0.25   9.36   71.16
+at middle of the last hour               where other orders rest     0.04     -0.11     -0.10       0.10        0.4        -0.6        -0.9          0.8  0.64    -0.80  28.18  204.50
+pull limit on heavy volume            avoid the informed counter     0.05     -0.01     -0.14       0.02        0.5        -0.0        -1.2          0.2  0.59    -0.77  16.42  213.71
+wait 10 minutes                               clock of liquidity     0.02     -0.16     -0.04       0.11        0.7        -2.4        -0.6          1.6  1.00     0.06  10.00   80.68
+random deadline 1-30                           control of regret    -0.01     -0.18     -0.01       0.12       -0.2        -2.5        -0.2          1.6  1.00     0.04  15.52   99.62
+busy minute only                              clock of liquidity     0.01     -0.10     -0.03       0.03        0.2        -1.4        -0.5          0.6  1.00     0.06  13.65   84.98
+three clips over 15 min                    average out the noise    -0.00     -0.12     -0.04       0.07       -0.0        -2.5        -1.0          1.5  1.00     0.03   7.33   52.69
+at volume weighted hour price            where other orders rest     0.03     -0.07     -0.13       0.07        0.3        -0.4        -1.2          0.6  0.65    -0.77  27.42  202.37
+chase only if near                             control of regret     0.03     -0.09     -0.02      -0.03        0.7        -0.6        -0.3         -0.4  0.91    -0.46  13.79  135.21
+dip then turn                                minute-scale rhythm     0.03     -0.18     -0.04       0.07        1.3        -2.2        -0.5          1.4  1.00     0.02  13.10   86.26
+pull limit if price rushes at it      avoid the informed counter     0.06     -0.02     -0.16       0.01        0.6        -0.1        -1.3          0.1  0.59    -0.79  16.41  213.34
+ladder of three depths                     average out the noise     0.02     -0.05     -0.14       0.02        0.4        -0.4        -1.5          0.3  0.81    -0.50  30.21  133.53
+pair lags its currencies                     which leg is moving    -0.02     -0.11     -0.07       0.06       -0.4        -1.1        -0.5          0.7  1.00     0.02  44.60  153.67
+wait until both currencies agree             which leg is moving    -0.04     -0.03     -0.08      -0.01       -1.3        -0.6        -1.4         -0.2  1.00     0.01   9.67   75.38
+depth scaled by awake volatility             state of volatility     0.06     -0.04     -0.11      -0.08        0.6        -0.2        -0.7         -0.6  0.61    -0.78  15.39  211.11
+only slow drift fills                 avoid the informed counter    -0.03     -0.14      0.03      -0.04       -0.3        -0.7         0.1         -0.3  0.44    -0.67  21.74  269.39
+enter as it wakes up                         state of volatility    -0.05     -0.13     -0.03       0.02       -1.4        -2.1        -0.5          0.3  1.00     0.02  18.58   96.07
+six clips over an hour                     average out the noise    -0.02     -0.21     -0.05       0.07       -0.8        -2.5        -0.7          1.1  1.00     0.01  25.00   94.20
+below last hour low                      where other orders rest     0.00     -0.07     -0.23       0.06        0.0        -0.3        -1.4          0.3  0.43    -1.04  87.12  276.26
+enter when only quote leg dips               which leg is moving    -0.06     -0.11     -0.14       0.06       -1.6        -1.4        -1.6          0.9  1.00    -0.05  22.64  115.64
+at last hour low                         where other orders rest     0.01     -0.07     -0.18      -0.01        0.1        -0.3        -1.2         -0.1  0.39    -0.95  43.76  269.69
+wait for the next half hour                   clock of liquidity    -0.06     -0.25     -0.07       0.08       -1.4        -2.2        -0.6          1.0  1.00     0.00  30.00  128.77
+follow the mean with the limit                 control of regret     0.03     -0.17     -0.15      -0.00        0.8        -2.6        -2.1         -0.0  0.79    -0.50  11.36   89.14
+rest two sigma better 4h              patience against immediacy     0.06     -0.14     -0.23       0.01        0.6        -0.7        -1.4          0.1  0.66    -0.97  62.97  233.92
+minute 50-55 of the hour                      clock of liquidity    -0.06     -0.18     -0.13       0.08       -1.4        -1.5        -0.9          0.8  1.00     0.00  45.31  156.43
+three rising minutes                    ask the market for proof    -0.05     -0.19     -0.06      -0.03       -1.6        -2.6        -0.9         -0.5  1.00    -0.02  14.53   85.85
+stop above signal bar 0.05 day range    ask the market for proof    -0.06     -0.28      0.07      -0.10       -0.9        -3.4         0.6         -0.9  0.86     0.68  12.83  142.00
+proof with a price cap                  ask the market for proof    -0.06     -0.28      0.07      -0.10       -0.9        -3.4         0.6         -0.9  0.86     0.68  12.83  142.00
+just in front of the 50-pip figure       where other orders rest     0.01     -0.14     -0.22      -0.00        0.1        -0.7        -1.1         -0.0  0.20    -1.61  40.76  280.11
+one 5-min close onward                  ask the market for proof    -0.12     -0.17     -0.06      -0.04       -3.0        -2.3        -0.8         -0.5  1.00    -0.04  16.53   91.83
+limit that needs a reclaim            avoid the informed counter    -0.08     -0.27     -0.14      -0.09       -1.1        -1.6        -0.8         -0.6  0.69    -0.09  28.21  221.30
+break of the last hour high             ask the market for proof    -0.10     -0.30     -0.09      -0.13       -1.1        -2.9        -0.4         -0.9  0.62     0.75  24.59  223.96

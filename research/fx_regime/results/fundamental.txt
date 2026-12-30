@@ -1,0 +1,52 @@
+FUNDAMENTAL views 69 days 194 | best t real 3.21 placebo median 4.31 90% 5.35 | share t>1.5 real 0.121 placebo 0.170
+h                                      1      2      3      5      10
+frame                                                                
+crowding and asymmetry              0.024  0.033  0.019  0.050  0.038
+flows with a calendar              -0.025 -0.030 -0.048  0.014  0.001
+global risk appetite                0.016  0.025  0.034  0.015  0.017
+network of currencies               0.010  0.019  0.021  0.029  0.034
+overreaction and fair value         0.012  0.009  0.007  0.034  0.048
+participation (tick volume)        -0.006 -0.005 -0.010 -0.025 -0.026
+regime decides follow or fade      -0.012 -0.013 -0.007 -0.007  0.022
+slow diffusion of policy views     -0.011 -0.002 -0.009 -0.041 -0.062
+surprise inferred from price        0.000 -0.013 -0.002 -0.005 -0.002
+who moved it (session attribution) -0.003 -0.000  0.003  0.022  0.036
+                             frame                           name  h  days   ic    t   ic1   ic2  noJPY  size_ic  size_t  life
+      surprise inferred from price           narrow shock reverts 10   152 0.13 3.21  0.06  0.20   0.10    -0.02   -0.51     9
+              global risk appetite        calm-day drift as yield  2   135 0.11 3.18  0.08  0.14   0.06    -0.06   -1.81    10
+who moved it (session attribution)     foreign-hours return fades 10   174 0.14 2.93  0.14  0.13   0.10     0.01    0.33    10
+              global risk appetite      normalisation after shock  2    79 0.12 2.65  0.14  0.10   0.05    -0.04   -1.00    10
+       overreaction and fair value       streak of 4 days reverts  2   103 0.09 2.47  0.09  0.08   0.12     0.01    0.21     6
+     regime decides follow or fade     fade when one factor rules  5   103 0.11 2.26  0.15  0.08   0.07     0.02    0.34     8
+            crowding and asymmetry              drawdown recovers 10   184 0.12 2.24  0.09  0.16   0.11     0.04    0.78     8
+            crowding and asymmetry       smooth winner is crowded  5   189 0.09 2.19  0.05  0.13   0.04    -0.00   -0.15     7
+              global risk appetite                  risk trend 3d  3   191 0.07 2.18  0.09  0.05   0.07     0.04    1.26     9
+             network of currencies  yesterday predicts by network  3   191 0.06 2.06  0.03  0.09   0.07    -0.02   -0.73    10
+             flows with a calendar            same weekday memory  2   177 0.06 2.01  0.02  0.09   0.08     0.00    0.05     2
+       overreaction and fair value            20d stretch reverts  5   189 0.08 1.99  0.04  0.12   0.03    -0.00   -0.14     7
+       overreaction and fair value   half-year range edge reverts 10   184 0.09 1.97  0.09  0.10   0.11     0.09    1.79     6
+             network of currencies         laggard joins its bloc  5   189 0.07 1.78 -0.00  0.15   0.07     0.01    0.35     9
+       overreaction and fair value           5d overshoot reverts  5   189 0.08 1.73  0.03  0.13   0.07    -0.00   -0.13     7
+who moved it (session attribution)      home-hours return informs 10   174 0.08 1.67  0.09  0.07   0.14     0.06    1.21    10
+              global risk appetite                 risk trend 20d  3   191 0.06 1.62  0.03  0.09   0.08     0.04    1.26     4
+       participation (tick volume)    move on thin volume reverts  2    71 0.07 1.53  0.06  0.07   0.11     0.03    0.67     2
+              global risk appetite            haven of the moment  3   191 0.05 1.38  0.11 -0.01   0.05    -0.01   -0.47    10
+     regime decides follow or fade fade when currencies are alike 10    93 0.10 1.37  0.18  0.04   0.03     0.05    0.92     8
+few days
+                        frame                      name  h  days   ic    t   ic1  ic2  noJPY  size_ic  size_t  life
+       crowding and asymmetry extreme one-way run stops  2    15 0.18 2.55  0.28 0.07   0.20     0.00    0.02     9
+        flows with a calendar      gotobi dollar demand  5    36 0.11 1.91 -0.00 0.23   0.05    -0.07   -0.97    10
+ surprise inferred from price     weekend gap continues  5    38 0.08 1.28  0.15 0.02   0.09     0.09    1.41     5
+regime decides follow or fade  fade in high falling vol 10    24 0.06 0.62  0.07 0.03  -0.09     0.07    0.67    10
+        flows with a calendar     month-end rebalancing  5    24 0.04 0.57  0.02 0.07  -0.04     0.03    0.54     0
+         global risk appetite              dollar cycle 10    37 0.02 0.42  0.01 0.03   0.02    -0.00   -0.02     5
+WORST
+                         frame                               name  h  days    ic     t   ic1   ic2  noJPY  size_ic  size_t  life
+slow diffusion of policy views                 all horizons agree 10   184 -0.14 -3.01 -0.15 -0.13  -0.11     0.02    0.54     0
+         flows with a calendar            friday squares the week  3    38 -0.13 -2.70 -0.10 -0.15  -0.10    -0.03   -0.54     8
+  surprise inferred from price              weekend gap continues 10    37 -0.16 -2.67 -0.18 -0.14  -0.15     0.12    2.80     5
+         flows with a calendar        first two days set the week  1    38 -0.11 -2.12 -0.20 -0.02  -0.11     0.07    1.21     7
+        crowding and asymmetry negative skew currency is overheld  2   192 -0.07 -2.11 -0.02 -0.11  -0.04    -0.05   -1.50     0
+ regime decides follow or fade      follow when currencies differ  5    96 -0.10 -2.05 -0.09 -0.11  -0.02    -0.03   -0.61     0
+   participation (tick volume) volume-weighted minus plain return  1   180 -0.07 -2.01 -0.06 -0.07  -0.03     0.05    1.85     0
+         flows with a calendar   last week leader rests on monday  2    38 -0.12 -1.87 -0.12 -0.12  -0.10     0.11    1.86     7
