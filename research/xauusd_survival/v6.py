@@ -69,3 +69,11 @@ if __name__=='__main__':
                 e,m_,d,_,_,_=B.acct(M.o,M.h,M.l,M.c,b.ud,b.L,b.ls,b.STm,mu,bal,1e7,FK,.15,.0105,0.,b.b[i],b.b[i+1],.035,.93,.021,1.15);rr.append(e/bal-1);out+=max(e-1e7,0)/1e7;bal=min(e,1e7);mn=min(mn,m_/1e7);wd=min(wd,d)
             Y.append((np.mean(rr),out,(np.array(rr)>=.04).sum(),mn,wd))
         Y=np.array(Y);print('month bootstrap: mean %.3f 5pct %.3f P(12m>=5%%) %.2f | withdrawn/yr median %.2f 5pct %.2f | avg months>=4%% %.1f/12, all 12: %.3f | min_eq %.4f worst_day %.4f'%(Y[:,0].mean(),np.quantile(Y[:,0],.05),(Y[:,0]>=.05).mean(),np.median(Y[:,1]),np.quantile(Y[:,1],.05),Y[:,2].mean(),(Y[:,2]==12).mean(),Y[:,3].min(),Y[:,4].min()))
+    if w=='trades':     # avg pips per trade and trades per month
+        b=pickle.load(open(R+'/v6.pkl','rb'));r=[]
+        for n,k,tg in (('v4',.07,0.),('Dvw+B4+PRE',.07,0.)):
+            for l,a,c in (('34m',0,34),('24-25',0,24),('2026 fresh',24,34)):
+                p=b.path(SETS[n],k=k,tgt=tg,i0=a,i1=c);t=b.trades(c-a);assert t.trades==p.n.sum()
+                if l=='2026 fresh' or l=='24-25' or l=='34m':r.append(dict(set=n,per=l,mean=p.ret.mean(),**t))
+            b.path(SETS[n],k=k,tgt=tg,i0=0,i1=34);print(n);print(b.trades(34,True).round(2).to_string())
+        print(pd.DataFrame(r).round(3).to_string())

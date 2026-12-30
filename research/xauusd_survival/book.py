@@ -5,8 +5,8 @@ from numba import njit
 import engine as E,logic as G,logic_v2 as V,swing as W
 YEN=15000.;SP,SL=E.SP,E.SL_
 @njit(cache=True)
-def acct(o,h,l,c,ud,Lg,ls,ST,mult,bal,E0,k,k2,rmax,tgt,i0,i1,dl,fl,cap,buf):
-    """Lg rows sorted by entry bar: f,x,D,pnl,dist,p,w,gid ; ls strategy id ; ST[s,q] stop"""
+def acct(o,h,l,c,ud,Lg,ls,ST,mult,bal,E0,k,k2,rmax,tgt,i0,i1,dl,fl,cap,buf,log=np.zeros((0,2))):
+    """log[j]=(lots, realised $ per oz) of executed legs. Lg rows sorted by entry bar: f,x,D,pnl,dist,p,w,gid ; ls strategy id ; ST[s,q] stop"""
     ns=len(mult);A=np.zeros(80,np.int64);lot=np.zeros(80);na=0;unit=np.zeros(ns);ug=np.full(ns,-1.);j=np.searchsorted(Lg[:,0],i0)
     ds=bal;cd=-1;mineq=bal;wd=0.;gross=0.;mxr=0.;lock=False;n=0;hedge=0;m0=bal
     for q in range(i0,i1):
@@ -23,7 +23,8 @@ def acct(o,h,l,c,ud,Lg,ls,ST,mult,bal,E0,k,k2,rmax,tgt,i0,i1,dl,fl,cap,buf):
         if tgt>0 and not lock and eq-na*0.>=m0*(1+tgt)+SL*0: flat=True;lock=True
         if flat:
             for a in range(na):
-                t=Lg[A[a]];bal+=(t[2]*(o[q]+(0. if t[2]>0 else SP)-t[2]*SL-t[5]))*lot[a]*YEN
+                t=Lg[A[a]];z=t[2]*(o[q]+(0. if t[2]>0 else SP)-t[2]*SL-t[5]);bal+=z*lot[a]*YEN
+                if len(log): log[A[a],0]=lot[a];log[A[a],1]=z
             na=0;eq=bal;need=0.;rk=0.
         while j<len(Lg) and Lg[j,0]==q:
             t=Lg[j];s=ls[j];J=j;j+=1
@@ -50,7 +51,8 @@ def acct(o,h,l,c,ud,Lg,ls,ST,mult,bal,E0,k,k2,rmax,tgt,i0,i1,dl,fl,cap,buf):
         while a<na:
             t=Lg[A[a]]
             if t[1]<=q or last:
-                bal+=(t[3] if t[1]<=q else t[2]*(c[q]+(0. if t[2]>0 else SP)-t[2]*SL-t[5]))*lot[a]*YEN
+                z=t[3] if t[1]<=q else t[2]*(c[q]+(0. if t[2]>0 else SP)-t[2]*SL-t[5]);bal+=z*lot[a]*YEN
+                if len(log): log[A[a],0]=lot[a];log[A[a],1]=z
                 A[a]=A[na-1];lot[a]=lot[na-1];na-=1
             else: a+=1
     return bal,mineq,wd,mxr,n,hedge
@@ -67,8 +69,14 @@ class Book:
     def done(s):
         L=np.vstack(s.rows);i=np.argsort(L[:,0],kind='stable');s.L=L[i];s.ls=np.array(s.sid)[i];s.STm=np.vstack(s.ST);return s
     def path(s,mult,k=.07,k2=.15,rmax=.0105,tgt=0.,i0=0,i1=None,dl=.035,fl=.93,cap=.021,buf=1.15):
-        M=s.M;bal=E0=1e7;out=[];mu=np.array([float(mult.get(n,0)) for n in s.names])
+        M=s.M;bal=E0=1e7;out=[];mu=np.array([float(mult.get(n,0)) for n in s.names]);s.log=np.zeros((len(s.L),2))
         for i in range(i0,i1 or len(s.ms)):
-            e,mn,wd,mr,n,hg=acct(M.o,M.h,M.l,M.c,s.ud,s.L,s.ls,s.STm,mu,bal,E0,k,k2,rmax,tgt,s.b[i],s.b[i+1],dl,fl,cap,buf)
+            e,mn,wd,mr,n,hg=acct(M.o,M.h,M.l,M.c,s.ud,s.L,s.ls,s.STm,mu,bal,E0,k,k2,rmax,tgt,s.b[i],s.b[i+1],dl,fl,cap,buf,s.log)
             out.append((s.ms[i],bal/E0,e/bal-1,mn/E0,wd,n,mr/E0,hg));bal=min(e,E0)
         return pd.DataFrame(out,columns=['m','start','ret','min_eq','worst_day','n','open_risk','hedged_min'])
+
+    def trades(s,months,by=False):
+        """executed trades of the LAST path() call. pips = $0.1, net of spread/slippage(/swap). One entry (leg) = one trade."""
+        k=s.log[:,0]>0;d=pd.DataFrame(dict(s=[s.names[i] for i in s.ls[k]],lot=s.log[k,0],pips=s.log[k,1]*10,risk=s.L[k,4]*10,hrs=(s.L[k,1]-s.L[k,0])/60))
+        f=lambda q:pd.Series({'trades':len(q),'trades/month':len(q)/months,'avg_pips':q.pips.mean(),'lotw_pips':(q.pips*q.lot).sum()/q.lot.sum(),'win%':100*(q.pips>0).mean(),'avg_win':q.pips[q.pips>0].mean(),'avg_loss':q.pips[q.pips<=0].mean(),'avg_SL':q.risk.mean(),'pips/month':q.pips.sum()/months,'yen/trade':(q.pips*q.lot).mean()*1500,'avg_lot':q.lot.mean(),'hrs_med':q.hrs.median()})
+        return pd.concat({n:f(q) for n,q in d.groupby('s')},axis=1).T if by else f(d)
