@@ -1,0 +1,1 @@
+for sh in 0 5 9 13 17 21 25 29 33; do for m in 60 240; do [ "$m$sh" = 600 ] && continue; for y in 2024 2025 2026; do echo "$y $m $sh"; done; done; done | xargs -P 4 -L 1 sh -c 'FXY=$0 python3 -W ignore pairfit.py $1 $2 2>&1 | tail -1'
