@@ -4,7 +4,7 @@ from numba import njit
 import engine as E,logic as G
 YEN=G.YEN
 @njit(cache=True)
-def account(h,l,day,mon,T,ns,k,rmax,dl,floor,buf,E0,i0,i1,capR,bal0=0.):
+def account(h,l,day,mon,T,ns,k,rmax,dl,floor,buf,E0,i0,i1,capR,bal0=0.,k2=0.):
     nd=day[i1-1]+1;S=np.full((nd,4),np.nan);bal=bal0 if bal0>0 else E0;ptr=np.zeros(ns,np.int64);op=np.zeros(ns,np.bool_);lots=np.zeros(ns)
     cd=-1;ds=bal;ntr=0;lev=0.;mr=0.
     for s in range(ns):
@@ -18,7 +18,7 @@ def account(h,l,day,mon,T,ns,k,rmax,dl,floor,buf,E0,i0,i1,capR,bal0=0.):
                     if op[z]: r+=lots[z]*T[z,ptr[z],4]*YEN;nt+=lots[z]*T[z,ptr[z],5]*YEN
                 # realised balance minus every open stop (x buf for gaps) must stay above both internal lines
                 room=min(bal-ds*(1-dl),bal-E0*floor)/buf-r
-                R=min(min(k*(bal-E0*floor),rmax*bal),min(room,E0*capR-r))
+                R=min(min(k*(bal-E0*floor)+k2*max(0.,bal-E0),rmax*bal),min(room,E0*capR-r))
                 L=min(np.floor(R/(T[s,ptr[s],4]*YEN)*100)/100,30.)
                 if L<.01: ptr[s]+=1;continue
                 lots[s]=L;op[s]=True;ntr+=1;mr=max(mr,r+L*T[s,ptr[s],4]*YEN);lev=max(lev,(nt+L*T[s,ptr[s],5]*YEN)/bal)
