@@ -30,3 +30,11 @@ def enforce(min_frames=8,min_hyp=40,max_share=.25,max_user=.25,quiet=False):
         if n and us/n>max_user:bad.append(f'{L}: {us/n:.0%} are user examples')
         if any(len(v['why'])<8 for v in h.values()):bad.append(f'{L}: a hypothesis has no reason')
     if bad:raise Violation('UNCONSTITUTIONAL: '+'; '.join(bad))
+
+def enforce_portfolio(used,available,frames,control):
+    "no hand-picked handful: all logics must be candidates, at least 8 ways of combining, and a coin-flip control"
+    bad=[]
+    if used<.95*available:bad.append(f'only {used} of {available} logics are candidates')
+    if len(set(frames))<8:bad.append(f'only {len(set(frames))} ways of combining')
+    if not control:bad.append('no coin-flip control')
+    if bad:raise Violation('UNCONSTITUTIONAL PORTFOLIO: '+'; '.join(bad))
