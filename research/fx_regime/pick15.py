@@ -1,8 +1,8 @@
 """Stage 3: from ALL candidates take 15 logics (different idea each, at most 3 of a family, 2 of a permission). Judged with the month hidden from every choice, and on shifted-market controls."""
-import sys;import numpy as np,pandas as pd
+import sys,os;TAG=os.environ.get('TAG','');import numpy as np,pandas as pd
 from base import S
 def load(sh):
-    X=np.concatenate([np.load(f'{S}/cand_{sh}_{i}.npy') for i in range(4)]);I=sum([pd.read_pickle(f'{S}/cand_{sh}_{i}.pkl') for i in range(4)],[]);return X.astype(np.float32),I
+    X=np.concatenate([np.load(f'{S}/cand_{TAG}{sh}_{i}.npy') for i in range(4)]);I=sum([pd.read_pickle(f'{S}/cand_{TAG}{sh}_{i}.pkl') for i in range(4)],[]);return X.astype(np.float32),I
 def rules(X,mon,keep):
     "ways of ranking single logics; all use only `keep` months"
     d=np.isin(mon,keep);Y=X[:,d];sd=Y.std(1)+1e-9;M_=np.stack([X[:,mon==k].sum(1) for k in keep],1)/sd[:,None];t=Y.mean(1)/sd*d.sum()**.5

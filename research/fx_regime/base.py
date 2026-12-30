@@ -4,11 +4,11 @@ sys.path.insert(0,os.path.join(os.path.dirname(__file__),'..','fx_strength'))
 from panel import PAIRS,CC
 import data,costs as C
 S=os.environ.get('FXS','/tmp/claude-0/s/676557179081/scratchpad')
-YEAR=int(os.environ.get('FXY','2026'));NMO=12 if YEAR==2025 else 9   # 2025 = choosing year (10 real pairs, 18 rebuilt from their legs minute by minute); 2026 = confirming year
-if YEAR==2025:S+='/y25'
+YEAR=int(os.environ.get('FXY','2026'));NMO=9 if YEAR==2026 else 12   # 2025 = choosing year (10 real pairs, 18 rebuilt from their legs minute by minute); 2026 = confirming year
+if YEAR!=2026:S+=f'/y{YEAR%100}'
 CLEAN=os.environ.get('RAW')!='1'     # default: server 23:45-01:05 removed (bid collapses when spreads widen at rollover)
 def mkt(**k):
-    z=np.load(S+('/fx/panel_c.npz' if CLEAN else '/fx/panel.npz'));t=pd.DatetimeIndex(z['t']);a=np.asarray(t>=f'{YEAR}-01-01');p={x:z[x][a] for x in ('t','o','h','l','c','real')};assert (YEAR==2025 or p['real'].all()) and str(t[a][0])[:4]==str(YEAR)
+    z=np.load(S+('/fx/panel_c.npz' if CLEAN else '/fx/panel.npz'));t=pd.DatetimeIndex(z['t']);a=np.asarray(t>=f'{YEAR}-01-01');p={x:z[x][a] for x in ('t','o','h','l','c','real')};assert (YEAR!=2026 or p['real'].all()) and str(t[a][0])[:4]==str(YEAR)
     return data.Mkt(None,panel=p,**k)
 B1=np.array([CC.index(p[:3]) for p in PAIRS]);B2=np.array([CC.index(p[3:]) for p in PAIRS])
 def cur(lc):

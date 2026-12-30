@@ -17,7 +17,7 @@ def run(B,P,s,pk,rk,tg):
         b=B[j];day=full[di[b.q]];st_=np.where(day>=0,s[np.maximum(day,0)],-1);g=np.zeros(len(b.q),bool)
         for m,q in w:g|=(lv.mon[b.q]==m)&(st_==q)
         if g.any():Z.append(cut(b,g))
-    r=abc(Z,[rk]*len(Z),[.0105]*len(Z),target=tg,show_=False);ms,wd_,lo,wf,ws,mo,nt,tk_=r
+    r=abc(Z,[rk]*len(Z),[.0105]*len(Z),target=tg,show_=False);ms,wd_,lo,wf,ws,mo,nt,tk_,_p=r
     qq=np.concatenate([b.q for b in Z]);k=np.concatenate([b.pips for b in Z])[np.argsort(qq,kind='stable')][tk_>0]
     return dict(mean=ms[:,-1].mean()*100,hit=int((ms[:,-1]>=.0399).sum()),day=wd_*100,low=lo*100,fl=wf*100,risk=mo*100,win=(k>0).mean()*100,W=k[k>0].mean(),L=k[k<=0].mean(),n=nt.sum()/9,ms=(ms[:,-1]*100).round(1).tolist())
 if __name__=='__main__':

@@ -26,18 +26,20 @@ def netted(B,tag):
         for band in(0.,.25):
             g,c,s=pnl(X,band=band*np.abs(X).max(1).mean()*np.nanmedian(AT5)*3);r=day_(g-c-s);print(f'   hidden-month weights {basis:8s} band {band}: gross {sh_(day_(g)):+.2f} net {sh_(r):+.2f} net without swap {sh_(day_(g-c)):+.2f} months',np.round([r[MOD==k].sum()/r.std() for k in range(1,10)],1),flush=True)
 @njit(cache=True)
-def acc2(o,h,l,sp,sl,at,di,mon,q,p,d,e,J,R,stop,bk,rk,bud,cap,flim,nb,target):
+def acc2(o,h,l,sp,sl,at,di,mon,q,p,d,e,J,R,stop,bk,rk,bud,cap,flim,nb,target,NI,DI,RD,mk):
     "every logic runs by itself inside its budget; joint limits: open risk cap, new entries stop when joint floating loss < flim, all closed at -3.3% day"
-    S=120;n=len(q);sl_=np.full(S,-1);u=np.zeros(S);eq=1.;ptr=0;cd=-1;cm=0;halt=False;done=False;ms=np.zeros((13,nb+1));wd=0.;lo=1.;d0=1.;wf=0.;wshare=np.zeros(nb);nt=np.zeros(nb);mo=0.;pw=np.zeros(nb);pl=np.zeros(nb);wn=np.zeros(nb);par=np.zeros(nb);last=np.zeros(nb);ko=np.zeros(nb);took=np.zeros(n)
+    S=120;n=len(q);sl_=np.full(S,-1);u=np.zeros(S);eq=1.;ptr=0;cd=-1;cm=0;halt=False;done=False;ms=np.zeros((13,nb+1));wd=0.;lo=1.;d0=1.;wf=0.;wshare=np.zeros(nb);nt=np.zeros(nb);mo=0.;pw=np.zeros(nb);pl=np.zeros(nb);wn=np.zeros(nb);par=np.zeros(nb);last=np.zeros(nb);ko=np.zeros(nb);took=np.zeros(n);pr=np.full(n,np.nan);ac=np.zeros(S)
     for b in range(len(o)-1):
         for s in range(S):
             i=sl_[s]
-            if i>=0 and J[i]<=b:x=u[s]*R[i]/stop[i];eq+=x;par[bk[i]]+=x;ko[bk[i]]-=u[s];sl_[s]=-1
+            if i>=0 and J[i]<=b:x=u[s]*R[i]/stop[i];eq+=x;par[bk[i]]+=x;ko[bk[i]]-=u[s];pr[i]=R[i]/stop[i];sl_[s]=-1
         fl=np.zeros(nb);wl=0.
         for s in range(S):
             i=sl_[s]
             if i>=0:
-                k=p[i];of=0. if d[i]>0 else sp[k];a=at[q[i],k]*stop[i];x=u[s]*(d[i]*(o[b,k]+of-e[i])-sl[k])/a;fl[bk[i]]+=x;wl+=u[s]*d[i]*((l[b,k] if d[i]>0 else h[b,k])+of-e[i])/a
+                k=p[i];of=0. if d[i]>0 else sp[k];a=at[q[i],k]*stop[i]
+                if NI[b]>0 and b>q[i]:ac[s]+=NI[b]*(mk-d[i]*RD[DI[b],k])/365*e[i]/a
+                x=u[s]*((d[i]*(o[b,k]+of-e[i])-sl[k])/a-ac[s]);fl[bk[i]]+=x;wl+=u[s]*d[i]*((l[b,k] if d[i]>0 else h[b,k])+of-e[i])/a-u[s]*ac[s]
         E=eq+fl.sum()
         if mon[b]!=cm:
             if cm>0:
@@ -52,7 +54,8 @@ def acc2(o,h,l,sp,sl,at,di,mon,q,p,d,e,J,R,stop,bk,rk,bud,cap,flim,nb,target):
         if hit or E-d0<-.033 or E<.932:
             for s in range(S):
                 i=sl_[s]
-                if i>=0:sl_[s]=-1
+                if i>=0:
+                    k=p[i];of=0. if d[i]>0 else sp[k];pr[i]=(d[i]*(o[b,k]+of-e[i])-sl[k])/(at[q[i],k]*stop[i])-ac[s];sl_[s]=-1
             eq=E;par+=fl;ko[:]=0.;halt=True;done=done or hit;fl[:]=0.
         while ptr<n and q[ptr]<=b:
             i=ptr;ptr+=1;z=bk[i]
@@ -63,13 +66,13 @@ def acc2(o,h,l,sp,sl,at,di,mon,q,p,d,e,J,R,stop,bk,rk,bud,cap,flim,nb,target):
                 if sl_[s]>=0 and bk[sl_[s]]==z and p[sl_[s]]==p[i]:dup=True
             if dup:continue
             for s in range(S):
-                if sl_[s]<0:sl_[s]=i;u[s]=rk[i];ko[z]+=rk[i];nt[z]+=1;took[i]=1.;break
+                if sl_[s]<0:sl_[s]=i;u[s]=rk[i];ac[s]=0.;ko[z]+=rk[i];nt[z]+=1;took[i]=1.;break
     fz=0.
     for z in range(nb):ms[cm,z]=par[z]+fl[z]-last[z]
-    ms[cm,nb]=E-1;return ms[1:cm+1],wd,lo,wf,wshare,mo,nt,took
+    ms[cm,nb]=E-1;return ms[1:cm+1],wd,lo,wf,wshare,mo,nt,took,pr
 def abc(B,risk,bud,cap=.021,flim=-.015,target=0.,show_=True,tag=''):
     q=np.concatenate([b.q for b in B]);f=lambda a:np.concatenate([getattr(b,a) for b in B]);bk=np.concatenate([np.full(len(b.q),i) for i,b in enumerate(B)]);rk=np.concatenate([np.full(len(b.q),r) for b,r in zip(B,risk)]);o=np.argsort(q,kind='stable');pp=f('pips')[o]
-    r=acc2(M.o,M.h,M.l,M.sp,M.sl,AT5,di,lv.mon,q[o],f('p')[o],f('d')[o],f('e')[o],f('J')[o],f('R')[o],f('stop')[o],bk[o],rk[o],np.asarray(bud,float),cap,flim,len(B),target);ms,wd,lo,wf,ws,mo,nt,tk_=r;k=pp[tk_>0]
+    r=acc2(M.o,M.h,M.l,M.sp,M.sl,AT5,di,lv.mon,q[o],f('p')[o],f('d')[o],f('e')[o],f('J')[o],f('R')[o],f('stop')[o],bk[o],rk[o],np.asarray(bud,float),cap,flim,len(B),target,NT,di,RD,MK);ms,wd,lo,wf,ws,mo,nt,tk_,pr=r;P_=pr*f('stop')[o]*AT5[q[o],f('p')[o]]/PIP[f('p')[o]];k=P_[(tk_>0)&~np.isnan(P_)];r=r[:8]+(P_,)
     if show_:print(f"{tag:30s} {ms[:,-1].mean()*100:+5.2f}% {np.round(ms[:,-1]*100,1)} >=4: {(ms[:,-1]>=.0399).sum()} pips {k[k>0].mean():+.1f}/{k[k<=0].mean():+.1f} n {nt.sum()/NMO:.0f} win {(k>0).mean()*100:.1f} | day {wd*100:.2f} low {lo*100:.1f} worst joint floating {wf*100:.2f} open risk max {mo*100:.2f}",flush=True)
     return r
 if __name__=='__main__':
