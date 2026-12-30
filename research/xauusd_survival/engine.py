@@ -15,6 +15,10 @@ def sim(o,h,l,c,ei,ed,etype,epx,esl,etp,exp,xt,trail,be):
         i=ei[j];D=ed[j]
         if i>=N: continue
         if etype[j]==0: F[j]=i;P[j]=o[i]+(SP+SL_ if D>0 else -SL_)
+        elif etype[j]==2:                       # limit: must trade through the level, no slippage
+            for q in range(i,min(exp[j]+1,N)):
+                if D>0 and l[q]+SP<epx[j]: F[j]=q;P[j]=min(epx[j],o[q]+SP);break
+                if D<0 and h[q]>epx[j]: F[j]=q;P[j]=max(epx[j],o[q]);break
         else:
             for q in range(i,min(exp[j]+1,N)):
                 if D>0 and h[q]+SP>=epx[j]: F[j]=q;P[j]=max(epx[j],o[q]+SP)+SL_;break
