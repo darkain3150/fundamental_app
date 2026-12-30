@@ -1,0 +1,24 @@
+"""Seeds from the pair's own behaviour TOGETHER with outside data. A: price event x outside state. B: outside event x pair state. Same measuring, thresholds and controls as seeds.py.
+Known times: market series of the day before yesterday (published by yesterday evening), ECB fixings of yesterday, weekly/monthly with the lags of slow.py."""
+import seeds as Q;from seeds import *;import slow as W
+fz=lambda s:s.shift(-1);px=lambda s:q_(np.asarray(s.reindex(lf27.L.index).ffill(limit=5),float)[dk][b.d]);pair=lambda x:daily(x.replace([np.inf,-np.inf],np.nan));E={}
+mk=W.mk;sc=lambda k:fz(k);S1={'VIX':np.log(fz(W.vx)),'US stocks':np.log(fz(mk.ndx)),'Nikkei':np.log(fz(mk.nik)),'oil':np.log(fz(mk.oil)),'high-yield spread':fz(mk.hy),'credit spread':fz(W.q['baa']),'gold vol':np.log(fz(W.q['gvz'])),'oil vol':np.log(fz(W.q['ovx'])),'emerging stock vol':np.log(fz(W.q['vxe'])),'US real yield':fz(W.q['tip']),'US breakeven':fz(W.q['bei']),'US gas':np.log(fz(W.q['gas'])),'US 2y yield':fz(W.Y2['USD']),'US 10y yield':fz(W.Y10['USD']),'Japan 10y yield':fz(W.Y10['JPY']),'euro 2y yield':fz(W.Y2['EUR']),'Canada 2y yield':fz(W.Y2['CAD']),'Australia 2y yield':fz(W.Y2['AUD']),'US curve':fz(W.Y10['USD']-W.Y2['USD'])}
+for n,s in S1.items():
+    for k in(1,5,20):E[f'{n} change {k}d']=px(s.diff(k))
+for c_ in('CNY','KRW','MXN','ZAR','NOK','SEK','PLN','SGD'):
+    for k in(1,5):E[f'{c_} against majors {k}d']=px(W.full[c_].diff(k))
+E['VIX above realised']=px(fz(W.vx)-fz(np.log(mk.ndx)).diff().rolling(20).std()*1587);E['policy uncertainty']=px(W.ts(W.q['epu']));E['jobless claims trend']=px(W.VW['US data','jobless claims 4w against 26w -> dollar']['USD'])
+for k in(1,5,20):E[f'2y/10y gap change {k}d (pair)']=pair(fz(W.dy(W.yy,k)));E[f'10y gap change {k}d (pair)']=pair(fz(W.dy(W.Y10,k)))
+E['move not explained by yields 5d (pair)']=pair(W.resid(5));E['move not explained by yields 60d (pair)']=pair(W.resid(60))
+for (f,n),s in W.VW.items():
+    if f in('real value','positioning long history','terms of trade basket') or n in('neighbours moved, this one not yet 5d','neighbours moved, this one not yet 20d','own stock market leads 60d','hikes priced in','carry per risk, avoiding extremes of value','inflation accelerating 6m','volatility calming'):E[n+' (pair)']=pair(s)
+en=list(E);XE=np.stack([np.asarray(E[k],float) for k in en],2);XE[~np.isfinite(XE)]=np.nan
+v=lambda k:np.nan_to_num(E[k]);ry=np.nan_to_num(pair(fz(W.dy(W.yy,20))));cy=np.nan_to_num(pair(W.R3));fp=np.nan_to_num(pair(W.pct(W.cs)));usd20=px(W.L['USD'].diff(20));vl=px(np.log(fz(W.vx))-np.log(fz(W.vx)).rolling(250).median());unc=v('policy uncertainty');rv_=v('move not explained by yields 60d (pair)');em5=px(W.full[['MXN','ZAR','KRW']].mean(axis=1).diff(5));cvs=px(W.ts(np.log(fz(W.q['evz']))-np.log(fz(W.vx))))
+C2={'fear level high':vl>.1,'fear level low':vl<-.1,'credit spread widening 20d':v('credit spread change 20d')>.03,'credit spread narrowing 20d':v('credit spread change 20d')<-.03,'US real yield rising 20d':v('US real yield change 20d')>.05,'US real yield falling 20d':v('US real yield change 20d')<-.05,'yields moving for the pair 20d':ry>.05,'yields moving against the pair 20d':ry<-.05,'base currency pays more':cy>.5,'quote currency pays more':cy<-.5,'funds long the pair':fp>.7,'funds short the pair':fp<-.7,'oil rising 20d':v('oil change 20d')>.03,'oil falling 20d':v('oil change 20d')<-.03,'emerging currencies up 5d':em5>.003,'emerging currencies down 5d':em5<-.003,'dollar rising 20d':usd20>.005,'dollar falling 20d':usd20<-.005,'US stocks up 5d':v('US stocks change 5d')>.005,'US stocks down 5d':v('US stocks change 5d')<-.005,'policy uncertainty high':unc>.7,'policy uncertainty low':unc<-.3,'pair rich against yields':rv_>.7,'pair cheap against yields':rv_<-.7,'Japan yields rising 20d':v('Japan 10y yield change 20d')>.04,'US curve steepening 20d':v('US curve change 20d')>.04,'US curve flattening 20d':v('US curve change 20d')<-.04}
+if __name__=='__main__':
+    price=[i for i,n in enumerate(nf) if i<nf.index('VIX change 1 day')];qt=((lv.mon[b.st]-1)//3).astype(np.int64)
+    for tag,Xf,nmf,cts in(('A',X[:,:,price],[nf[i] for i in price],C2),('B',XE,en,{k:CT[k] for k in('all','Asia','London','NY','day before up','day before down','pair quiet','pair wild')})):
+        CX_=np.stack([np.broadcast_to(np.asarray(z_,bool),(b.n,28)) for z_ in cts.values()],2);nF=len(nmf);out=np.zeros((28,2*nF,len(cts),3,len(SHF),4,3),np.float32);TL=np.zeros((28,b.n,2*nF),bool)
+        for p in range(28):
+            x=D_(Xf[:,p]);r_=x.rolling(1440,min_periods=240);hi,lw=r_.quantile(.95).shift().to_numpy(),r_.quantile(.05).shift().to_numpy();x=x.to_numpy();on=np.concatenate([x>hi,x<lw],1);on[1:]&=~on[:-1]|(np.arange(1,b.n)%24==0)[:,None];TL[p]=on;out[p]=ev(on,CX_[:,p],fw[:,p],qt,np.array(HZ),np.array(SHF),~bad)
+        pd.to_pickle(dict(o=out,nf=nmf,ct=list(cts),T=TL,CX=CX_,fw=fw,A=A/PIP,t=M.t[b.st],bad=bad,cost=costA),f'{S}/seeds{tag}.pkl');print(YEAR,tag,out.shape,flush=True)

@@ -1,0 +1,10 @@
+"""Grades: every variant positive after cost, each year positive after cost, still positive without the 5 best cases; plus 2002-23 where it can be checked. Fake seeds pass through the same gate."""
+import numpy as np,pandas as pd;S='/tmp/claude-0/s/676557179081/scratchpad';D=pd.read_csv(S+'/sel_old.csv');c={x:v for x,v in zip(__import__('judge_s').PAIRS,__import__('judge_s').cost[:,0,0,0])}
+R=[pd.read_pickle(d+'/robust.pkl') for d in(S+'/y24',S+'/y25',S)];a=np.array([[x[1:15] for x in r] for r in R],float);n=a[:,:,0::2];s=a[:,:,1::2];cc=D.pair.map(c).to_numpy();net=s.sum(0)/n.sum(0)-cc[:,None];yr=s[:,:,0]/np.maximum(n[:,:,0],1)-cc
+b=np.array([sum(sorted(sum((r[i][15] for r in R),[]))[::-1][:5]) for i in range(len(D))]);D['net']=net[:,0];D['worst']=net.min(1);D['noluck']=(s[:,:,0].sum(0)-b)/(n[:,:,0].sum(0)-5)-cc;D['minyr']=yr.min(0);D['n']=n[:,:,0].sum(0)
+D['tough']=(D.worst>0)&(D.noluck>0)&(D.minyr>0);D['old_ok']=(D.m02>0)&(D.m13>0)&(D.told>1);D['old_can']=D.told.notna()
+for st in 'PB':
+    g=D[D.set==st];r=g.groupby('k').agg(seeds=('n','size'),tough=('tough','sum'),old_can=('old_can','sum'),old_ok=('old_ok','sum'),both=('tough',lambda x:(x&g.loc[x.index,'old_ok']).sum()),tough4h=('tough',lambda x:(x&(g.loc[x.index,'hold']==4)).sum()));print(st,'real',r.loc[0].to_dict(),'fake mean',r.loc[1:].mean().round(1).to_dict(),'fake max',r.loc[1:].max().to_dict())
+Z=D[D.k==0].reset_index(drop=True);O=pd.concat([pd.read_csv(f'results/seeds{x}.csv').assign(set=x or 'P') for x in('','B')]);key='set pair feature context hold side'.split();M=O.merge(Z[key+'worst noluck minyr tough m02 t02 m13 t13 told old_ok old_can'.split()],on=key);assert len(M)==len(Z)
+M['grade']=np.where(M.old_ok&M.tough,'A',np.where(M.old_ok,'B+',np.where(M.old_can&((M.told<0)),'D',np.where(M.tough,'B','C'))));M.to_csv('results/seeds_graded.csv',index=False);print(M.grade.value_counts().to_dict())
+pd.set_option('display.width',280);print(M[M.grade.isin(['A','B+','B'])].sort_values(['pair','grade'])['pair grade set feature context hold side n_mo win_pips loss_pips win net24 net25 net26 cost t worst told'.split()].round(2).to_string(index=False))
