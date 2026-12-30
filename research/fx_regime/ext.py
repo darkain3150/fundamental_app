@@ -5,7 +5,7 @@ D=os.environ.get('EXT','/tmp/claude-0/s/676557179081/scratchpad/ext');END='2026-
 FR=['DGS2','DGS10','DGS3MO','VIXCLS','NASDAQCOM','NIKKEI225','DCOILBRENTEU','ECBDFR','IUDSOIA','BAMLH0A0HYM2','DFF']
 FM=['IR3TIB01GBM156N','IR3TIB01NZM156N','IRLTLT01GBM156N','IRLTLT01NZM156N','IR3TIB01CHM156N','IRLTLT01CHM156N','IR3TIB01JPM156N','IR3TIB01CAM156N','IR3TIB01AUM156N','IR3TIB01EZM156N','IRSTCI01JPM156N','IRSTCI01CHM156N','PCOPPUSDM','PIORECRUSDM']
 def get(url,f):
-    r=subprocess.run(['curl','-sS','-g','-A','Mozilla/5.0 python-client','-m','60','-o',f'{D}/{f}','-w','%{http_code}',url],capture_output=True,text=True);return r.stdout
+    r=subprocess.run(['curl','-sS','-g','-m','60','-o',f'{D}/{f}','-w','%{http_code}',url],capture_output=True,text=True);return r.stdout
 CT="cftc_contract_market_code%20in('099741','096742','097741','092741','232741','090741','112741')"
 OFF={'ecb_fx.csv':'https://data-api.ecb.europa.eu/service/data/EXR/D.USD+GBP+JPY+CHF+AUD+CAD+NZD.EUR.SP00.A?format=csvdata&detail=dataonly&startPeriod=1999-01-04','ecb_y2.csv':'https://data-api.ecb.europa.eu/service/data/YC/B.U2.EUR.4F.G_N_A.SV_C_YM.SR_2Y+SR_10Y?format=csvdata&detail=dataonly',
 'jgb_all_en.csv':'https://www.mof.go.jp/english/policy/jgbs/reference/interest_rate/historical/jgbcme_all.csv','boc.csv':'https://www.bankofcanada.ca/valet/observations/group/bond_yields_benchmark/csv?start_date=2001-01-01','rba_f1.csv':'https://www.rba.gov.au/statistics/tables/csv/f1-data.csv','rba_f2.csv':'https://www.rba.gov.au/statistics/tables/csv/f2-data.csv',
