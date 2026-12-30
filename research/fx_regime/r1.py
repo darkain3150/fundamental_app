@@ -31,7 +31,7 @@ al=lambda n,tf,sgn=1,cst=.12:(lambda e:filt((e[0],e[1],e[2]*sgn),cheap(e[1],cst)
 add_('volume climax',*al('volume climax reversal','b'),stop=.5,tp=.4,mx=136);add_('effort without result',*once(*al('effort no result','a')),stop=.5,mx=136);add_('previous close repels',*once(*al('prev close magnet','b',-1)),stop=.4,mx=136);add_('awesome twin peaks',*once(*al('awesome twin peaks','b')),stop=.6,mx=272)
 add_('usd leads commodity, faded',*once(*al('usd leads commodity crosses','b',-1)),stop=.5,mx=136);add_('donchian month trend trail',*once(*al('break of last swing','c')),stop=1.5,trail=2.,mx=5440)
 hh_,ll_=[lv.hl((TM>=540)&(TM<900))[i] for i in(0,1)];A0=AT5[D0]
-sc=lv.scan(M.h,M.l,M.c,A0,hh_,ll_,lv.first((LM>=480)),lv.first((LM>=660)),np.zeros((40000,6)))
+sc=lv.scan(M.h,M.l,M.c,A0,hh_,ll_,lv.first((LM>=480)&(SM>=300)),lv.first((LM>=660)&(SM>=300)),np.zeros((40000,6)))
 for ty,nm in((0,'London breaks Tokyo box'),(1,'London false break of Tokyo box')):
     e=sc[sc[:,3]==ty];Q,P,D=e[:,0].astype(int),e[:,1].astype(int),e[:,2].astype(int);k=cheap(P);add_(nm,Q[k],P[k],D[k],stop=.5,clock=21*60);r=ret8(Q,96)[np.arange(len(Q)),B1[P]]-ret8(Q,96)[np.arange(len(Q)),B2[P]];s=ret8(Q,96);one=(np.sign(s[np.arange(len(Q)),B1[P]])==D)&(np.sign(s[np.arange(len(Q)),B2[P]])==-D);add_(nm+' both currencies agree',Q[k&one],P[k&one],D[k&one],stop=.5,clock=21*60)
 qx=lv.first(LM>=965);qx=qx[(qx<D1)&(ddow<5)];add_('after London fix, reverse last 3h',*pick(-ret8(qx,36),qx),stop=.5,mx=136);qn=lv.first(NM>=480);qn=qn[(qn<D1)&(ddow<5)];add_('New York takes over London trend',*pick(ret8(qn,72),qn),stop=.5,clock=22*60);add_('New York reverses London trend',*pick(-ret8(qn,72),qn),stop=.5,clock=22*60)

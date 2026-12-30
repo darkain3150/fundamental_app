@@ -29,9 +29,10 @@ def sim(o,h,l,at,nite,sm,q,p,d,e,stop,mx,tp,trail,act,struct,clock,be,sp,sl,di,n
     return J,R,P
 class Book:
     def __init__(s,name,q,p,d,stop=1.,mx=816,tp=0.,trail=0.,act=0.,struct=0,clock=-1,be=0.,e=None):
+        late=e is not None      # filled inside the bar: a netted book may hold it only from the next open
         q,p=np.asarray(q,int),np.asarray(p,int);d=np.asarray(d,int);f=lambda x,t=float:np.broadcast_to(np.asarray(x,t),len(q))
         k=(q<N-3)&(q>0)&(d!=0);k&=~np.isnan(AT5[np.minimum(q,N-1),p]);A=[f(x) for x in(stop,tp,trail,act,be)];B=[f(x,np.int64) for x in(mx,struct,clock)];e=M.o[np.minimum(q,N-1),p]+np.where(d>0,M.sp[p],0)+d*M.sl[p] if e is None else np.asarray(e)
-        o=np.argsort(q[k],kind='stable');s.name=name;s.q,s.p,s.d,s.e=q[k][o],p[k][o],d[k][o],e[k][o];stop,tp,trail,act,be=[np.ascontiguousarray(x[k][o]) for x in A];mx,struct,clock=[np.ascontiguousarray(x[k][o]) for x in B];s.stop=stop
+        o=np.argsort(q[k],kind='stable');s.name=name;s.late=int(late);s.q,s.p,s.d,s.e=q[k][o],p[k][o],d[k][o],e[k][o];stop,tp,trail,act,be=[np.ascontiguousarray(x[k][o]) for x in A];mx,struct,clock=[np.ascontiguousarray(x[k][o]) for x in B];s.stop=stop
         s.J,r,s.P=sim(M.o,M.h,M.l,AT5,NT,SM,s.q,s.p,s.d,s.e,stop,mx,tp,trail,act,struct,clock,be,M.sp,M.sl,di,ND);s.R=r;s.pips=r*AT5[s.q,s.p]/PIP[s.p]
     def row(s):
         w=np.unique(lv.wkid[s.q],return_inverse=True)[1] if len(s.q) else np.zeros(0,int)
