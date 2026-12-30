@@ -4,9 +4,9 @@ from numba import njit
 import engine as E,logic as G
 YEN=G.YEN
 @njit(cache=True)
-def account(h,l,day,mon,T,ns,k,rmax,dl,floor,buf,E0,i0,i1,capR):
-    nd=day[i1-1]+1;S=np.full((nd,4),np.nan);bal=E0;ptr=np.zeros(ns,np.int64);op=np.zeros(ns,np.bool_);lots=np.zeros(ns)
-    cd=-1;ds=E0;ntr=0;lev=0.;mr=0.
+def account(h,l,day,mon,T,ns,k,rmax,dl,floor,buf,E0,i0,i1,capR,bal0=0.):
+    nd=day[i1-1]+1;S=np.full((nd,4),np.nan);bal=bal0 if bal0>0 else E0;ptr=np.zeros(ns,np.int64);op=np.zeros(ns,np.bool_);lots=np.zeros(ns)
+    cd=-1;ds=bal;ntr=0;lev=0.;mr=0.
     for s in range(ns):
         while T[s,ptr[s],0]<i0: ptr[s]+=1
     for q in range(i0,i1):
