@@ -4,15 +4,16 @@ from numba import njit
 import engine as E,logic as G
 YEN=G.YEN
 @njit(cache=True)
-def account(h,l,day,mon,T,ns,k,rmax,dl,floor,buf,E0,i0,i1,capR,bal0=0.,k2=0.):
+def account(h,l,day,mon,T,ns,k,rmax,dl,floor,buf,E0,i0,i1,capR,bal0=0.,k2=0.,tgt=0.,o=np.zeros(1)):
     nd=day[i1-1]+1;S=np.full((nd,4),np.nan);bal=bal0 if bal0>0 else E0;ptr=np.zeros(ns,np.int64);op=np.zeros(ns,np.bool_);lots=np.zeros(ns)
-    cd=-1;ds=bal;ntr=0;lev=0.;mr=0.
+    cd=-1;ds=bal;ntr=0;lev=0.;mr=0.;lock=False
     for s in range(ns):
         while T[s,ptr[s],0]<i0: ptr[s]+=1
     for q in range(i0,i1):
         if day[q]!=cd: cd=day[q];ds=bal;S[cd,0]=bal;S[cd,2]=1.;S[cd,3]=bal
         for s in range(ns):
             if T[s,ptr[s],0]==q:
+                if lock: ptr[s]+=1;continue
                 r=0.;nt=0.
                 for z in range(ns):
                     if op[z]: r+=lots[z]*T[z,ptr[z],4]*YEN;nt+=lots[z]*T[z,ptr[z],5]*YEN
@@ -32,6 +33,16 @@ def account(h,l,day,mon,T,ns,k,rmax,dl,floor,buf,E0,i0,i1,capR,bal0=0.,k2=0.):
         if anyo: S[cd,2]=min(S[cd,2],eq/ds);S[cd,3]=min(S[cd,3],eq)
         for s in range(ns):
             if op[s] and T[s,ptr[s],1]==q: bal+=T[s,ptr[s],3]*lots[s]*YEN;op[s]=False;ptr[s]+=1
+        if tgt>0 and not lock:                 # month target: close everything at next open once net equity reaches it
+            e2=bal
+            if q+1<i1 and day[q+1]==cd:
+                for s in range(ns):
+                    if op[s]:
+                        t=T[s,ptr[s]];e2+=((o[q+1]-t[5]-E.SL_) if t[2]>0 else (t[5]-o[q+1]-E.SP-E.SL_))*lots[s]*YEN
+            if e2>=tgt:
+                lock=True;bal=e2
+                for s in range(ns):
+                    if op[s]: op[s]=False;ptr[s]+=1
         S[cd,1]=bal
     return S,lev,ntr,mr
 def run(M,ts,k=.1,rmax=.015,dl=.035,floor=.93,buf=1.15,E0=1e7,start=None,end=None,capR=.021):
