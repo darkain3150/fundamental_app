@@ -3,8 +3,8 @@ usage: python v8.py DATA_DIR build | sets PART | show | stress | mc | causal"""
 import sys,warnings,pickle,itertools;warnings.filterwarnings('ignore')
 import engine as E,logic_v2 as V,swing as W,improve as I_,ideas as ID,book as B,pandas as pd,numpy as np
 from v7 import row
-def make(R,end='2027-01-01',extra=0.,seed=0):
-    d=E.load(R,'2024-01-01',end);M=E.Mkt(ID.null(d,seed) if seed else d);b=B.Book(M);s=V.signals(M);q=ID.I(M);C1=W.Ctx(M,60);n=len(M.o)
+def make(R,end='2027-01-01',extra=0.,seed=0,start='2024-01-01'):
+    d=E.load(R,start,end);M=E.Mkt(ID.null(d,seed) if seed else d);b=B.Book(M);s=V.signals(M);q=ID.I(M);C1=W.Ctx(M,60);n=len(M.o)
     def put(nm,L,ST):
         L=L.copy();L[:,3]-=extra;b.add(nm,L,ST)
     for c in 'ACDE':put(c,*I_.variant(M,s,c,C1))

@@ -3,8 +3,8 @@ usage: python v7.py DATA_DIR build | design | final | stress | mc | causal"""
 import sys,warnings,pickle;warnings.filterwarnings('ignore')
 import engine as E,logic_v2 as V,swing as W,losses as Z,improve as I,book as B,pandas as pd,numpy as np
 def bad_count(X):return (X.vote_strength<=1).astype(int)+(X.atr_chg<.95).astype(int)+(X.h1_er<.15).astype(int)
-def make(R,end='2027-01-01',extra=0.):
-    M=E.Mkt(E.load(R,'2024-01-01',end));b=B.Book(M);s=V.signals(M);C1,C4=W.Ctx(M,60),W.Ctx(M,240);t,X=Z.state(M,s,C1,C4);bad=bad_count(X);b.sig=t.assign(bad=bad);n=len(M.o)
+def make(R,end='2027-01-01',extra=0.,start='2024-01-01'):
+    M=E.Mkt(E.load(R,start,end));b=B.Book(M);s=V.signals(M);C1,C4=W.Ctx(M,60),W.Ctx(M,240);t,X=Z.state(M,s,C1,C4);bad=bad_count(X);b.sig=t.assign(bad=bad);n=len(M.o)
     f=np.minimum(s['D'].f.astype(int)+1,n-2).to_numpy();sD,sS=np.zeros(n),np.zeros(n);sD[f]=s['D'].D;sS[f]=s['D'].sl;Q=C1.X
     Dv,DS=W.group(M.o,M.h,M.l,M.c,C1.night,sD,sS,np.zeros(n),0.,C1.m1(np.where(Q.sardir>0,Q.sar,0.)),C1.m1(np.where(Q.sardir<0,Q.sar,1e9)),np.zeros(n),C1.fc,0,0,0.,0.)
     leg={c:I.variant(M,s,c,C1) for c in 'ACDE'};leg['Ah']=I.variant(M,s,'A',C1,sl='h1');dmap=pd.Series(bad[t.s=='D'].to_numpy(),index=f);dmap=dmap[~dmap.index.duplicated()]

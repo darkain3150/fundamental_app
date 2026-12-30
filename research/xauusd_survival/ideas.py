@@ -6,13 +6,13 @@ def null(d,seed):
     src=open('scan_features.py').read();a=src.index('def null');ns=dict(np=np);exec(src[a:src.index('def scan')],ns);return ns['null'](d,seed)
 class I:
     def __init__(s,M):
-        s.M=M;s.dk=np.arange(M.nd);s.v=V.vote_of(M);last=pd.Series(np.arange(len(M.o))).groupby(M.dk).last().to_numpy();s.last=last
+        s.M=M;s.years=sorted(M.ts.dt.year.unique());s.dk=np.arange(M.nd);s.v=V.vote_of(M);last=pd.Series(np.arange(len(M.o))).groupby(M.dk).last().to_numpy();s.last=last
         s.eod=np.minimum(M.at(s.dk,1410),last);s.rs=G.reset_minute(M.days)+5;s.b=F.frame(M,15);b=s.b;s.nx=np.minimum(b.nx.to_numpy(),len(M.o)-1);s.bd=M.dk[s.nx];s.bm=M.mod[s.nx];s.same=b.index.normalize()==M.days[s.bd]
         s.at=M.atr;s.ba=M.atr[s.bd];s.res=[]
     def add(s,fam,par,df):
         df=df[(df.i<df.xt)&np.isfinite(df.sl)];t=s.M.run(df)
         if len(t)<40:return t
-        y=t.ts.dt.year;R=t.R;s.res.append(dict(fam=fam,par=par,n=len(t),R=R.mean(),t=R.mean()/R.std()*len(R)**.5,win=(R>0).mean(),pips=t.pnl.mean()*10,**{f'R{k}':R[y==k].mean() for k in (2024,2025,2026)},L=R[t.D>0].mean(),S=R[t.D<0].mean(),nS=(t.D<0).mean(),hrs=((t.x-t.f).median())/60));return t
+        y=t.ts.dt.year;R=t.R;s.res.append(dict(fam=fam,par=par,n=len(t),R=R.mean(),t=R.mean()/R.std()*len(R)**.5,win=(R>0).mean(),pips=t.pnl.mean()*10,**{f'R{k}':R[y==k].mean() for k in s.years},L=R[t.D>0].mean(),S=R[t.D<0].mean(),nS=(t.D<0).mean(),hrs=((t.x-t.f).median())/60));return t
     def mode(s,D,day,m):   # any / with daily vote / against daily vote
         v=s.v[day];return D if m=='any' else np.where(D==v,D,0) if m=='with' else np.where(D==-v,D,0)
     def mk(s,i,D,day,sl,tp,xt=None,type=0,px=0.,exp=0,trail=0.,be=0.):
@@ -106,6 +106,6 @@ def patterns(s):
                 for m in ('any','with','against'):s.add('pattern '+n,(q,tp,m),s.mk(s.nx,s.mode(D,d,m),d,q*s.ba,tp*q*s.ba))
 PARTS=[[failed_break,day_type],[retest,clock],[round_level,swing_days,stop_reverse],[patterns]]
 if __name__=='__main__':
-    R,seed,part=sys.argv[1],int(sys.argv[2]),int(sys.argv[3]);d=E.load(R,'2024-01-01','2027-01-01');s=I(E.Mkt(null(d,seed) if seed else d))
+    R,seed,part=sys.argv[1],int(sys.argv[2]),int(sys.argv[3]);d=E.load(R,'2019-01-01','2027-01-01');s=I(E.Mkt(null(d,seed) if seed else d))
     for f in PARTS[part]:f(s)
     pd.DataFrame(s.res).to_pickle(f'{R}/idea_{seed}_{part}.pkl')
