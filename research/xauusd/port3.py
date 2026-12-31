@@ -3,11 +3,13 @@ import io,contextlib,pickle,sys
 with contextlib.redirect_stdout(io.StringIO()):
     from box3 import *
     from goal import path,judge,z_,cdf
+import why,atexit;atexit.register(why.auto)
 b=Box();G=allF(b);F=b.F;day=pd.DatetimeIndex(F['day']);ds=b.A.D.index[b.A.D.index>='2023-01-20'];mon=ds.to_period('M');ms=mon.unique()
 N=L2+L3
 def pack(delay): return [run_one(b,G,x,delay=delay)[0] for x in N]
 def rep(nm,s,start=None):
     if start: s=s[s.index.to_period('M')>=pd.Period(start)]
+    if sys._getframe(1).f_globals.get('__name__')=='__main__': why.reg(nm,s)   # 候補が出なければ終了時に理由を逆算する(R33)
     mm=s.index.to_period('M');M=s.groupby(mm).sum();e=s.cumsum();sc=s.std() or 1;nd=s.groupby(mm).size().values;out=[]
     for fx in(.0025,.004,.006):   # 1R=資金の割合。固定
         m_,lo,dq=path((s/1).values,nd,.99,1.,.0205,.065,.03,z_,cdf,fx,0);j=judge(m_);out.append(f'{fx*100:.2f}%:達成{j[0]*100:.0f}/平均{j[1]*100:+.2f}/最低{(lo-1)*100:.1f}/連{int(j[2])}{int(j[3])}')

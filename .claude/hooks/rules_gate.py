@@ -100,7 +100,23 @@ def log_problems(st):
         bad.append("「知見に基づく推論」に、実在する F番号・W番号の引用がない(該当がなければ最も近い番号と、使えない理由を書く)")
     if cited - known_ids():
         bad.append("存在しない番号を引用している: " + ", ".join(sorted(cited - known_ids())))
+    if why_files() and not (cites_why(e, USE) or field(e, USE).startswith("該当なし")):
+        bad.append(f"最新の着手記録に「{USE}」がない(R33。research/xauusd/why/ の逆算文書を挙げ、どの理由に当てる検証かを書く。検証でない作業は「該当なし」と理由)")
     return bad
+
+
+USE, WHYNOT = "逆算した理由の使い方", "候補が出なかった理由"
+NOCAND = re.compile(r"候補(?:は|が|:|:)?[^。\n]{0,12}?(?:0|0|なし|ない|無し|ありません|出な)")
+
+
+def why_files():
+    d = os.path.join(ROOT, "research/xauusd/why")
+    return {f for f in os.listdir(d) if f.endswith(".md")} if os.path.isdir(d) else set()
+
+
+def cites_why(e, name):
+    """項目が、実在する逆算の文書(why/◯◯.md)を挙げているか。"""
+    return bool(set(re.findall(r"why/([\w-]+\.md)", field(e, name))) & why_files())
 
 
 def readonly(cmd):
@@ -250,8 +266,10 @@ def main():
         for n in ("結果", "記録"):
             if not field(e, n):
                 bad.append(f"task_log.md の最新の記録に「{n}」がない(記録には更新した F/W/R 番号、なければ「なし」と理由)")
-        if git("status", "--porcelain", "--", "docs/work").stdout.strip():
-            bad.append("docs/work に未コミットの記録がある")
+        if NOCAND.search(field(e, "結果")) and not cites_why(e, WHYNOT):
+            bad.append(f"候補が出なかった検証なのに「{WHYNOT}」がない(R33。why.py の逆算を動かし、文書 why/◯◯.md と、直接・検知・仕組みの視点の理由を書く)")
+        if git("status", "--porcelain", "--", "docs/work", "research/xauusd/why").stdout.strip():
+            bad.append("docs/work か research/xauusd/why に未コミットの記録がある")
         up = git("rev-list", "--count", "@{u}..HEAD")
         if up.returncode or up.stdout.strip() != "0":
             bad.append("未プッシュのコミットがある、または追跡先ブランチがない")

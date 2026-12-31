@@ -3,7 +3,7 @@
 import json, os, shutil, subprocess, sys, tempfile, uuid
 SRC = os.path.realpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "../.."))
 T = tempfile.mkdtemp(); R = os.path.join(T, "repo"); W = os.path.join(R, "docs/work")
-shutil.copytree(os.path.join(SRC, "docs/work"), W)
+shutil.copytree(os.path.join(SRC, "docs/work"), W)   # 逆算文書(why/)は複製しない。あとの項目で別に作る
 run = lambda *a: subprocess.run(a, cwd=R, check=True, capture_output=True)
 subprocess.run(["git", "init", "-q", "--bare", T + "/remote"], check=True)
 run("git", "init", "-q", "-b", "t"); run("git", "remote", "add", "origin", T + "/remote")
@@ -55,4 +55,14 @@ check("基準クリアでない長い返答を差し戻す", stop("途中の成�
 check("許可の質問を差し戻す", stop("自動で再開する設定を入れてよいですか?")); check("引用した質問は止めない", not stop("「入れてよいですか」と尋ねたのは誤りでした。"))
 check("短い一文は止めない", not stop("検証を記録しました。基準を満たした候補はありません。"))
 log(B.format("W004") + "- 結果: d\n- 記録: W004\n- 会話で報告する理由: 基準クリア\n"); push(); check("理由があれば長い報告も通す", not stop("候補の成績です。" * 40))
+Y=R+"/research/xauusd/why"; os.makedirs(Y); open(Y+"/T900.md","w").write("x"); push(); hook("UserPromptSubmit", prompt="w")
+E0=B.format("W004"); U="- 逆算した理由の使い方: why/T900.md の1番に当てる\n"; Z="- 結果: 基準を満たした候補は0。\n- 記録: W004\n"
+log(E0); check("逆算文書があるのに使い方がなければ拒否", denied(command="python3 a.py"))
+log(E0+"- 逆算した理由の使い方: why/T999.md\n"); check("実在しない逆算文書なら拒否", denied(command="python3 a.py"))
+log(E0+"- 逆算した理由の使い方: 該当なし(文書の修正だけ)\n"); check("該当なしと理由があれば許可", not denied(command="python3 a.py"))
+log(E0+U); check("逆算の使い方があれば許可", not denied(command="python3 a.py"))
+log(E0+U+Z); push(); check("候補0で理由がない終了を差し戻す", "候補が出なかった理由" in hook("Stop").get("reason",""))
+log(E0+U+Z+"- 候補が出なかった理由: 重なり\n"); push(); check("逆算文書を挙げない理由は差し戻す", hook("Stop").get("decision")=="block")
+log(E0+U+Z+"- 候補が出なかった理由: 重なり(why/T900.md)\n"); push(); check("理由と文書があれば終了できる", not hook("Stop"))
+log(E0+U+"- 結果: 候補あり\n- 記録: W004\n"); push(); check("候補がある時は理由を求めない", not hook("Stop"))
 shutil.rmtree(T); print("失敗", fails); sys.exit(bool(fails))
