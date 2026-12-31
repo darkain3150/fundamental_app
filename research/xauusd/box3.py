@@ -6,12 +6,12 @@ from box2 import *
 from feat3 import feats3
 def allF(b):
     F=b.F;X=feats2(b.A,F);return {**F,**X,**feats3(b.A,F,X)}
-def run_one(b,G,x,once=True,delay=0):
+def run_one(b,G,x,once=True,delay=0,cap=4.):
     F=b.F;nan=b.nan;en=np.nan_to_num(np.asarray(ev(x[4],G),float))>0;en=en&~(np.nan_to_num(P(en))>0)&b.ok
     sg=np.flatnonzero(en)
     if once and len(sg): d=F['day'][sg];sg=sg[np.r_[True,d[1:]!=d[:-1]]]
     md,px=(0,nan) if not x[5] else (1 if x[5][0]=='L' else 2,np.asarray(ev(x[5][2:],G),float));i0=F['i0']+delay
-    r=sim(b.A.o,b.A.h,b.A.l,F['bar'],i0,sg,md,px,np.asarray(ev(x[6],G),float),np.asarray(ev(x[7],G),float) if x[7] else nan,np.nan_to_num(np.asarray(ev(x[8],G),float))>0,1 if x[0]=='B' else -1,b.last1,F['a']);return np.array(r,float).reshape(-1,8),len(sg)
+    r=sim(b.A.o,b.A.h,b.A.l,F['bar'],i0,sg,md,px,np.asarray(ev(x[6],G),float),np.asarray(ev(x[7],G),float) if x[7] else nan,np.nan_to_num(np.asarray(ev(x[8],G),float))>0,1 if x[0]=='B' else -1,b.last1,F['a'],cap);return np.array(r,float).reshape(-1,8),len(sg)
 def table(b,L_,R):
     F=b.F;day=pd.DatetimeIndex(F['day']);ds=b.A.D.index[b.A.D.index>='2023-01-20'];mon=ds.to_period('M');rows=[];DR={}
     for x,(r,ns) in zip(L_,R):

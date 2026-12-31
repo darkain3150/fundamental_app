@@ -20,8 +20,8 @@ def inspect():
     e1={sk(x[5]):x[3] for x in L if x[0]=='B'};half=[(e1[sk(mir(x[5]))],x[3]) for x in L if x[0]=='S' and sk(mir(x[5])) in e1]
     print('点検: 入口も決済も反転の組',pair,'/ 入口だけ反転の形になる組',half);assert not pair
 @njit(cache=True)
-def sim(o,h,l,bar,i0,sig,mode,opx,sd,trl,ex,sgn,last1,atr):
-    """sig=足の番号。mode 0成行 1指値 2逆指値。sd=損切り価格。1ロジック同時1本。"""
+def sim(o,h,l,bar,i0,sig,mode,opx,sd,trl,ex,sgn,last1,atr,cap=4.):
+    """cap=損切り幅の上限(ATR)。sig=足の番号。mode 0成行 1指値 2逆指値。sd=損切り価格。1ロジック同時1本。"""
     T=[];free=0;n=len(o)
     for q in range(len(sig)):
         b=sig[q]
@@ -40,7 +40,7 @@ def sim(o,h,l,bar,i0,sig,mode,opx,sd,trl,ex,sgn,last1,atr):
                 if mode==2 and ((sgn>0 and h[k]+.3>=lim) or (sgn<0 and l[k]<=lim)): j=k;px=max(o[k]+.3,lim)-.3 if sgn>0 else min(o[k],lim);break
             if j<0: continue
         e=px+(.35 if sgn>0 else -.05);R=sgn*(e-st)
-        if not (R>=max(.35*a,1.5) and R<=4*a): continue
+        if not (R>=max(.35*a,1.5) and R<=cap*a): continue
         why=0;mae=0.;mfe=0.;k=j;x=0.
         while True:
             if k>=le: x=o[k]+(-.05 if sgn>0 else .35);why=3;break
