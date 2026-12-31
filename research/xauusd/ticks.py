@@ -9,6 +9,7 @@ if __name__=='__main__':
     for f in sorted(glob.glob(W+src+'/*.csv')):
         o=out+os.path.basename(f)[4:-4]+'.npz'
         if os.path.exists(o): continue
+        if os.path.getsize(f)==0: print(os.path.basename(f),'空(気配なし)');continue
         d=pc.read_csv(f);c=lambda k:d[k].to_numpy()
         t=c('timestamp');a=np.rint(c('askPrice')*1000).astype(np.int32);b=np.rint(c('bidPrice')*1000).astype(np.int32)
         g=np.diff(t);s=a-b;h=np.unique(t//3600000)
