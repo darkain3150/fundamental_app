@@ -8,6 +8,17 @@
 
 T060 以前の記録(ユーザー提示のロジックの原文を含む)は `archive/2026-12-31_reset/docs/task_log.md`。
 
+## T080 ユーザー提示: キルゾーンの高安の掃き(16巡目。2026-12-31)
+- ユーザー原文: 「An ICT-style killzone sweep indicator is available for XAUUSD, focused on the Asian, London, and New York windows. It draws session boxes, then tracks the prior enabled killzone high/low into the next window using dotted levels. / A sweep is marked only when a completed candle trades beyond the prior high/low and closes back inside, generating an arrow (down for highs, up for lows). If a candle closes beyond a level first, that side is considered broken and no sweep is reported. Only the first sweep per level is annotated, with optional one-shot alerts on candle close. / Designed for H1 and lower; higher timeframes render nothing. Sessions are configurable in server time (defaults: Asia 3–7, London 9–12, New York 14–17) with up to 60 days of history, full display customization, and an object prefix for multiple instances. Rebuild runs once per new candle」
+- 知見に基づく推論: F018・W093・W047: 合図・入った数・記録した数を並べ、合わなければ止める。W086: 比較は後ろへだけずらす。W028: 合図の足が確定した後の気配で入る。W061: 水準は入った時の値に固定する。F016: 発注時に損切りと利確の位置を決める。F005: 買いと売りを別々に測り、W095により、買いと売りを合わせた形でも測る。W088: 年をまたいで分ける。F014: 提示にない制限は足さない。R31: 成績は文書に残し、会話に書かない。
+- 知見にない新規の推論: 未検証。前の時間帯の高安の外には損切りの注文がたまり、触れて戻った足は、その注文をこなした後に続く買い手(売り手)がいなかった印になる。確定で抜けた側を外す決まりは、流れに逆らう取引を減らすはず。
+- 逆算した理由の使い方: why/TICK2_WHY.md の7節「流れのない時期に負けない利益源がない」に当てる。掃きは戻りの形なので、流れのない2023〜2024年前半で負けないかを見る。
+- 枝分け: ①足の長さ(H1以下) ②前の高値の掃き(売り)と安値の掃き(買い) ③どの時間帯からどの時間帯へか ④決済の置き方(提示にないので Claude が補う) ⑤15巡目までの組に足した場合
+- 使う指標: 売買手順どおりの費用後の損益、口座の失格と到達の回数/年。
+- 結果: 提示の形を M5〜H1 で測り、進む条件の通過は0。基準(失格0かつ年3回以上)を満たす形はなし。15巡目の結果も TICK_RESULTS.md に記録した。17巡目(ほかの通貨建ての金の抜け)を裏で実行中。
+- 候補が出なかった理由: why/TICK2_WHY.md の8節。直接: 1回の平均が-11〜+7pipsで費用を超えない。検知: 別の日に入った場合と区別できない。仕組み: 印は場所を示すだけで、流れのある日・ない日を分けない。
+- 記録: W097、data_profiles.md(主要通貨の1分足)、TICK_RESULTS.md(15・16巡目、17巡目の決めごと)、why/TICK2_WHY.md、r16.py・r16b.py・r17.py・fetch_fx.py。新しい指摘はなし。
+
 ## T079 値段以外の情報で、買いの時期と売りの時期を分ける(10巡目。2026-12-31)
 - ユーザー原文: 「進めて」
 - 知見に基づく推論: W094: 今ある形は同じ時期に負けるので、数を足すだけでは届かない。W010: 公表の遅れを営業日で数え、必要な履歴の長さと件数を先に確かめる。F001: 台帳を先に書き、データごとに役割と当て方を変える。F009・R29: 先の値動きとの相関は測らず、売買手順にして口座の損益で見る。F005: 買いと売りの理由を別々に書く。F018・W093: 入った数と記録した数を照合する。W086: 後ろへだけずらす。W088: 期間は年をまたいで分ける。F011・F013: 途中の成績は会話に書かない。
