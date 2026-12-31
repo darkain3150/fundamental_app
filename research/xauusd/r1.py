@@ -42,7 +42,7 @@ def signals(s):
 def week(f):
     x=tk.load(f);s=tk.secs(*x);t,a,b=x[:3];o=[];rng=np.random.default_rng(int(os.path.basename(f)[:10].replace('-','')))
     for (k,u),(j,D,S,P,X) in signals(s).items():
-        S=np.maximum(S,1.);P=np.maximum(P,1.);T=s['sec'][j]*1000;g=~tk.stops(T);n0=len(T);T,D,S,P,X=[z[g] for z in(T,D,S,P,X)]
+        S=np.maximum(S,1.);P=np.where(P==0,0.,np.maximum(P,1.));T=s['sec'][j]*1000;g=~tk.stops(T);n0=len(T);T,D,S,P,X=[z[g] for z in(T,D,S,P,X)]
         def go(T,rep,delay=300,real=False):
             w=tk.run(t,a,b,T,D[:len(T)] if rep<0 else D,S,P,X,delay,tk.HOLD,tk.SP,tk.SL,real,True);z=pd.DataFrame(w,columns=['ti','to','q','r','mae','d','i','S']);z['rep']=rep;z['k']=k;z['u']=u;z['sig']=n0;return z
         o+=[go(T,-1),go(T,-2,1000),go(T,-3,300,True)]
