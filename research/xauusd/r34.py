@@ -28,14 +28,13 @@ if __name__=='__main__':
     import r15,r25,r32
     from r26 import *
     L=main();sd=lambda t:(pd.to_datetime(t,unit='ms',utc=True).tz_convert('America/New_York').tz_localize(None)+pd.Timedelta('6h')).normalize();NS=r9.N.shift().dropna()
-    rows=[];pos=None
+    rows=[];pos=None;lb=None   # lb: いまの区間(同じ種類が続く間は1つ)の最初の気配
     for q,(n,g) in enumerate(L):
         kind=E_[n][1];prev=L[q-1] if q else None
         # 直前の区間の動き: 直前の区間の最初の気配から、この境目の直前の気配まで
-        mv=np.sign(g['bp']-prev[1]['b0']) if prev else 0
-        if prev and E_[prev[0]][1]==kind: mv=0;samek=True   # 同じ種類の区間が続く(休日)
+        same=bool(prev) and E_[prev[0]][1]==kind;mv=np.sign(g['bp']-lb) if prev and not same else 0;lb=lb if same else g['b0']
         w=1 if kind=='夜' else (-1 if mv<0 else 0);D=sd(g['t0']);u=NS.reindex([D],method='ffill').iloc[0] if D>=NS.index[0] else np.nan
-        if prev and E_[prev[0]][1]==kind and kind=='夜': continue   # 夜が続く時は持ち続ける
+        if same: continue   # 同じ種類が続く時(週末・祝日)は、持ち高をそのままにする
         if pos is not None: rows.append((*pos,g['t1'],(g['a1']+g['b1'])/2,g['a1']-g['b1']));pos=None
         if w and u>0 and not tk.stops(np.array([g['t0']]))[0]: pos=(w,u,g['t1'],(g['a1']+g['b1'])/2,g['a1']-g['b1'])
     Z=pd.DataFrame(rows,columns=['d','u','ti','pi','si','to','po','so']);Z['g']=Z.d*(Z.po-Z.pi)
