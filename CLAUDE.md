@@ -17,6 +17,6 @@
 2. 得られた知見を `wiki.md` に追記する
 3. ユーザーが新たに指定したルール・数値を `rules.md` に追記する
 4. `task_log.md` に「結果」と「記録」(更新した番号)を書き、コミットして作業ブランチへプッシュする
-5. 候補が出なかった検証は、`research/xauusd/why.py` で理由を逆算し、着手記録に「候補が出なかった理由」と文書名(why/◯◯.md)を書く(R33)
+5. 候補が出なかった検証は、理由を逆算して `research/xauusd/why/` に残し、着手記録に「候補が出なかった理由」と文書名(why/◯◯.md)を書く(R33)
 
 フックの本体は `.claude/hooks/rules_gate.py`、点検は `python3 .claude/hooks/test_rules_gate.py`。

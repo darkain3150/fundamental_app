@@ -258,10 +258,10 @@ def main():
             print(json.dumps({"decision": "block", "reason": "作業ルール R31/R34: 基準を満たすまで、結果を会話に書かない。「候補なし」の一文も報告にあたる。結果に触れた文を消す。"}, ensure_ascii=False))
             return
         if st.get("worked") and not d.get("stop_hook_active") and NOCAND.search(field(entry(), "結果")) and not cites_why(entry(), WHYNOT):
-            print(json.dumps({"decision": "block", "reason": f"作業ルール R33: 候補が出なかった検証なのに「{WHYNOT}」がない。why.py の逆算を動かし、文書 why/◯◯.md と、直接・検知・仕組みの視点の理由を書く。"}, ensure_ascii=False))
+            print(json.dumps({"decision": "block", "reason": f"作業ルール R33: 候補が出なかった検証なのに「{WHYNOT}」がない。理由を逆算し、文書 why/◯◯.md と、直接・検知・仕組みの視点の理由を書く。"}, ensure_ascii=False))
             return
         if st.get("worked") and not quiet and not why and NOCAND.search(field(entry(), "結果")):
-            print(json.dumps({"decision": "block", "reason": "作業ルール R34: 基準を満たした候補がないのに、検証が動いていない。research/xauusd/hunt.py を裏で走らせるか、次の仮説の検証をこの手番で始める。"}, ensure_ascii=False))
+            print(json.dumps({"decision": "block", "reason": "作業ルール R34: 基準を満たした候補がないのに、検証が動いていない。次の検証をこの手番で始める。"}, ensure_ascii=False))
             return
         if not quiet and st.get("worked") and too_long(d) and not field(entry(), "会話で報告する理由"):
             print(json.dumps({"decision": "block", "reason": "作業ルール R31: 会話での報告は基準を満たした時だけ。途中の成績や表は文書に残し、返答は短い一文にする。基準クリア・質問への回答・続行不能・誤りの訂正なら、着手記録に「- 会話で報告する理由:」を書く。"}, ensure_ascii=False))

@@ -35,12 +35,12 @@ check("全文既読でも着手記録がなければ拒否", denied(command="pyt
 B = "## T998 t\n- 知見に基づく推論: {}\n- 知見にない新規の推論: b\n- 枝分け: c\n"
 log(B.format("引用なし")); check("番号の引用がなければ拒否", denied(command="python3 a.py"))
 log(B.format("W999 を使う")); check("実在しない番号なら拒否", denied(command="python3 a.py"))
-log(B.format("W004 と F001 を使う")); check("そろえば許可", not denied(command="python3 a.py"))
+log(B.format("W002 と F001 を使う")); check("そろえば許可", not denied(command="python3 a.py"))
 check("記録なしの終了を差し戻す", hook("Stop").get("decision") == "block"); check("差し戻しは繰り返さない", not hook("Stop", stop_hook_active=True))
-log(B.format("W004") + "- 結果: d\n- 記録: W004\n"); check("未コミットの終了を差し戻す", hook("Stop").get("decision") == "block")
+log(B.format("W002") + "- 結果: d\n- 記録: W002\n"); check("未コミットの終了を差し戻す", hook("Stop").get("decision") == "block")
 push(); check("記録とプッシュ後は終了できる", not hook("Stop"))
 hook("UserPromptSubmit", prompt="y"); check("次の依頼では新しい着手記録を要求", denied(command="python3 a.py")); check("作業のない会話は止めない", not hook("Stop"))
-log(B.format("W004")); check("既読は依頼をまたいで有効", not denied(command="python3 a.py"))
+log(B.format("W002")); check("既読は依頼をまたいで有効", not denied(command="python3 a.py"))
 hook("SessionStart", source="compact"); check("圧縮後は読み直しを要求", denied(command="python3 a.py"))
 stop = lambda m, **k: hook("Stop", last_assistant_message=m, **k).get("decision") == "block"
 hook("UserPromptSubmit", prompt="z")
@@ -50,13 +50,13 @@ check("約束の差し戻しは繰り返さない", not stop("これからやり
 tp = T + "/t.jsonl"; open(tp, "w").write(json.dumps({"type": "assistant", "message": {"content": [{"type": "text", "text": "次は残りを試します。"}]}}, ensure_ascii=False))
 check("会話の記録からも約束を見つける", hook("Stop", transcript_path=tp).get("decision") == "block")
 for n in FILES: read(n)
-hook("UserPromptSubmit", prompt="q"); log(B.format("W004") + "- 結果: d\n- 記録: W004\n"); denied(command="python3 a.py"); push()
+hook("UserPromptSubmit", prompt="q"); log(B.format("W002") + "- 結果: d\n- 記録: W002\n"); denied(command="python3 a.py"); push()
 check("基準クリアでない長い返答を差し戻す", stop("途中の成績です。" * 40)); check("途中の表を差し戻す", stop("| a | b |\n|---|---|\n| 1 | 2 |"))
 check("許可の質問を差し戻す", stop("自動で再開する設定を入れてよいですか?")); check("引用した質問は止めない", not stop("「入れてよいですか」と尋ねたのは誤りでした。"))
 check("短い一文は止めない", not stop("検証を記録しました。"))
-log(B.format("W004") + "- 結果: d\n- 記録: W004\n- 会話で報告する理由: 基準クリア\n"); push(); check("理由があれば長い報告も通す", not stop("候補の成績です。" * 40))
+log(B.format("W002") + "- 結果: d\n- 記録: W002\n- 会話で報告する理由: 基準クリア\n"); push(); check("理由があれば長い報告も通す", not stop("候補の成績です。" * 40))
 Y=R+"/research/xauusd/why"; os.makedirs(Y); open(Y+"/T900.md","w").write("x"); push(); hook("UserPromptSubmit", prompt="w")
-E0=B.format("W004"); U="- 逆算した理由の使い方: why/T900.md の1番に当てる\n"; Z="- 結果: 基準を満たした候補は0。\n- 記録: W004\n"
+E0=B.format("W002"); U="- 逆算した理由の使い方: why/T900.md の1番に当てる\n"; Z="- 結果: 基準を満たした候補は0。\n- 記録: W002\n"
 log(E0); check("逆算文書があるのに使い方がなければ拒否", denied(command="python3 a.py"))
 log(E0+"- 逆算した理由の使い方: why/T999.md\n"); check("実在しない逆算文書なら拒否", denied(command="python3 a.py"))
 log(E0+"- 逆算した理由の使い方: 該当なし(文書の修正だけ)\n"); check("該当なしと理由があれば許可", not denied(command="python3 a.py"))
@@ -66,5 +66,5 @@ log(E0+U+Z+"- 候補が出なかった理由: 重なり\n"); push(); check("逆�
 log(E0+U+Z+"- 候補が出なかった理由: 重なり(why/T900.md)\n"); push(); check("候補0で検証が動いていなければ差し戻す", "R34" in hook("Stop").get("reason","")); check("検証が動いていれば終了できる", not hook("Stop", background_tasks=[1]))
 F13="理由に当てた追加検証も終えましたが、基準を満たした候補はありません。"
 check("候補なしの一文を差し戻す(F013の実際の文)", stop(F13)); check("検証が動いていても候補なしの報告は差し戻す", stop(F13, background_tasks=[1])); check("結果に触れない短い返答は通す", not stop("ルール違反でした。", background_tasks=[1]))
-log(E0+U+"- 結果: 候補あり\n- 記録: W004\n"); push(); check("候補がある時は理由を求めない", not hook("Stop"))
+log(E0+U+"- 結果: 候補あり\n- 記録: W002\n"); push(); check("候補がある時は理由を求めない", not hook("Stop"))
 shutil.rmtree(T); print("失敗", fails); sys.exit(bool(fails))
