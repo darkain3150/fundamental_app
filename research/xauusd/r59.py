@@ -4,7 +4,7 @@ R=g.R;N_=R+'new/'
 def bars(tag):
     r=lambda k:pd.concat([pd.read_csv(f) for f in sorted(glob.glob(N_+k))]).drop_duplicates('timestamp').set_index('timestamp').sort_index();b,a=r(f'x{tag}b*.csv'),r(f'x{tag}a*.csv');i=b.index.intersection(a.index);print(tag,'Bid',len(b),'Ask',len(a),'両方',len(i));b,a=b.loc[i],a.loc[i]
     flat=((b.high==b.low)&(a.high==a.low)).values;c=np.cumsum(np.r_[True,flat[1:]!=flat[:-1]]);n=np.bincount(c)[c];k=~(flat&(n>=30));print('  動きのない30分以上の並びを除く',int((~k).sum()));b,a=(b[k]*1000).round(),(a[k]*1000).round();t=b.index.values
-    m=(a+b)/2;D=pd.DataFrame(dict(k=t//300000,t0=t,bo=b.open.values,bh=b.high.values,bl=b.low.values,bc=b.close.values,mc=m.close.values,mh=m.high.values,ml=m.low.values,sp=(a.close-b.close).values));return D.groupby('k').agg(t0=('t0','first'),bo=('bo','first'),bh=('bh','max'),bl=('bl','min'),bc=('bc','last'),mc=('mc','last'),mh=('mh','max'),ml=('ml','min'),sp=('sp','mean')).reset_index()
+    m=(a+b)/2;D=pd.DataFrame(dict(k=t//300000,t0=t,bo=b.open.values,ao=a.open.values,bh=b.high.values,bl=b.low.values,bc=b.close.values,mc=m.close.values,mh=m.high.values,ml=m.low.values,sp=(a.close-b.close).values));return D.groupby('k').agg(t0=('t0','first'),bo=('bo','first'),ao=('ao','first'),bh=('bh','max'),bl=('bl','min'),bc=('bc','last'),mc=('mc','last'),mh=('mh','max'),ml=('ml','min'),sp=('sp','mean')).reset_index()
 def ev21():
     o=[]
     for n,s in(('CPI','CPIAUCSL'),('NFP','PAYEMS'),('PCE','PCEPILFE')): o+=[(n,pd.Timestamp(d)+pd.Timedelta('15h30min')) for d in set(re.findall(r'202[12]-\d\d-\d\d',open(R+f'probe/alf_{s}.html').read()))]
