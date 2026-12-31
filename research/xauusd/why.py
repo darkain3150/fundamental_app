@@ -17,6 +17,20 @@ SAFE=lambda A:(A[:,6]>-TOT-1e-9)&(A[:,7]==0)
 GOAL={'マイナス月が連続しない':lambda A:SAFE(A)&(A[:,4]==0),'0.x%の月が連続しない':lambda A:SAFE(A)&(A[:,5]==0),'8.5割の月で2%':lambda A:SAFE(A)&(A[:,2]>=.85),'月平均2%':lambda A:SAFE(A)&(A[:,3]>=.02),
   '一考の候補(連続なし+8.5割か平均2%)':lambda A:SAFE(A)&(A[:,4]+A[:,5]==0)&((A[:,2]>=.85)|(A[:,3]>=.02)),'原則(全月2%)':lambda A:SAFE(A)&(A[:,2]>=1)}
 T_='一考の候補(連続なし+8.5割か平均2%)'
+def gate(s,s1=None,n=300,seed=0):
+    """候補と呼ぶための確認(T025で固定)。資金割合0.2〜1.5%を0.02%刻みで動かし、続けて10通り以上が基準を満たし、その真ん中の設定が、日々の損益の並べ替えn回の8割以上でも満たすこと。s1(1分遅れ)でも同じ設定が満たすこと。"""
+    fs=np.arange(.002,.0151,.0002);nd=s.groupby(s.index.to_period('M')).size().values
+    def ok(v,f,lk): m,lo,dq=path(v,nd,.99,1.,.0205,TOT,DAY,z_,cdf,f,lk);j=judge(m);return lo-1>-TOT-1e-9 and dq==0 and j[2]+j[3]==0 and (j[0]>=.85 or j[1]>=.02)
+    g=np.random.default_rng(seed);v=s.values.astype(float);best=dict(続く設定=0,並べ替え=0.,候補=False)
+    for lk in(0,1):
+        z=[ok(v,f,lk) for f in fs];a=0
+        for i in range(len(z)+1):
+            if i<len(z) and z[i]: continue
+            if i-a>best['続く設定']: best=dict(続く設定=i-a,資金割合=float(fs[(a+i-1)//2]),目標で止める=lk,並べ替え=0.,候補=False)
+            a=i+1
+    if best['続く設定']:
+        f,lk=best['資金割合'],best['目標で止める'];best['並べ替え']=float(np.mean([ok(g.permutation(v),f,lk) for _ in range(n)]));best['候補']=bool(best['続く設定']>=10 and best['並べ替え']>=.8 and (s1 is None or ok(s1.values.astype(float),f,lk)))
+    return best
 def cons(b): b=np.asarray(b);return int((b[1:]&b[:-1]).sum())
 def mm(s): return s.groupby(s.index.to_period('M')).sum()
 def sh(s): return s.mean()/(s.std() or 1)*252**.5

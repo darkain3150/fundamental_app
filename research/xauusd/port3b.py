@@ -18,6 +18,7 @@ F_={'全部':lambda H:pd.Series(1.,H.columns),'利益>最大下落':lambda H:((H
 for a,X in A_.items():
     print('■',a,X.shape[1])
     for n,f in F_.items(): o,k=pick(X,f,1);rep(f'{n} 中央{k}本',o,'2023-07')
-Q=pd.read_pickle(S+'streams2.pkl').reindex(ds).fillna(0);print('既存の流れ',list(Q.columns));c=[x for x in Q.columns if '銀' not in x];sd=Q[c].rolling(120,min_periods=30).std().shift();q=(Q[c]/sd).replace([np.inf,-np.inf],np.nan).clip(-5,5).fillna(0).mean(axis=1);rep('既存の流れだけ',q,'2023-07')
+Q=pd.read_pickle(S+'streams2.pkl').reindex(ds).fillna(0);print('既存の流れ',list(Q.columns));OVER=('E5','C2L','週末PXの戻り')   # 日をまたぐ売買。R17に合わないので外す(T025で訂正。以前の値はこれを含む)
+c=[x for x in Q.columns if '銀' not in x and x not in OVER];sd=Q[c].rolling(120,min_periods=30).std().shift();q=(Q[c]/sd).replace([np.inf,-np.inf],np.nan).clip(-5,5).fillna(0).mean(axis=1);rep('既存の流れだけ',q,'2023-07')
 for a,X in A_.items():
     o,_=pick(X,F_['利益>最大下落'],1);rep(f'既存の流れ+{a}',q/q.std()+.5*o/o.std(),'2023-07')
