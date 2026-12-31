@@ -146,6 +146,32 @@ def emit(event, **kw):
     print(json.dumps({"hookSpecificOutput": {"hookEventName": event, **kw}}, ensure_ascii=False))
 
 
+PROMISE = re.compile(r"(次は|次に|これから|このあと|この後|続けて|引き続き|続いて|今から)[^。\n]{0,80}?(試し|試して|進め|始め|書き足し|増やし|検証し|測り|作り|作成し|実施し|確認し|調べ|やり|行い|着手し|続け|近づけ)(ます|ていきます|いきます)")
+
+
+def last_text(d):
+    """最後の返答の本文。入力に無ければ会話の記録から読む。"""
+    if d.get("last_assistant_message"):
+        return d["last_assistant_message"]
+    try:
+        for x in reversed(open(d["transcript_path"], encoding="utf-8").read().splitlines()[-40:]):
+            r = json.loads(x)
+            if r.get("type") == "user":
+                return ""
+            if r.get("type") == "assistant":
+                t = "".join(b.get("text", "") for b in r["message"]["content"] if b.get("type") == "text")
+                if t:
+                    return t
+    except (KeyError, OSError, ValueError, TypeError):
+        pass
+    return ""
+
+
+def promises(d):
+    t = re.sub(r"「[^」]*」|`[^`]*`|^>.*$", "", last_text(d), flags=re.M)   # 引用は除く
+    return [m.group(0) for m in PROMISE.finditer(t)]
+
+
 def main():
     d = json.load(sys.stdin)
     ev, sid = d.get("hook_event_name", ""), d.get("session_id", "none")
@@ -193,6 +219,10 @@ def main():
             save(sid, st)
     elif ev == "Stop" and not sub:
         st = load(sid)
+        hit = [] if d.get("stop_hook_active") or d.get("background_tasks") else promises(d)
+        if hit:
+            print(json.dumps({"decision": "block", "reason": "作業ルール R30: 始めていない作業を「やります」と書いて終わろうとしている。今その作業を始めるか、約束の文を取り消して未着手と書く。\n- " + "\n- ".join(hit[:3])}, ensure_ascii=False))
+            return
         if not st["worked"] or d.get("stop_hook_active") or d.get("background_tasks"):
             return
         e, bad = entry(), []
