@@ -23,26 +23,37 @@ def run(M,name):
             g=g.sort_values('ts');g=g[g.ts>=g.ts[g.hm==st].min()] if (g.hm==st).any() else g[:0];g=g[(g.hm<='16:30')|(g.hm>='18:30')]
             if len(g): A.append(g.assign(mv=(g.p/g.p.iloc[0]-1).abs(),o=g.p.iloc[0],vw=(g.pv.cumsum()-g.pv.iloc[0]+g.p.iloc[0])/(g.n.cumsum()-g.n.iloc[0]+1)))
         A=pd.concat(A);W=A.pivot_table(index='day',columns='hm',values='mv').rolling(14).mean().shift(1)
+        opened=0
         for D,g in A.groupby('day'):
             S=rg.get(D,np.nan)/2
             if not S>0: continue
             R=list(g.itertuples());pos=0
             for i,r in enumerate(R):
                 s=W.at[D,r.hm]
-                if not s==s: continue
-                U,L=r.o*(1+s),r.o*(1-s);last=i==len(R)-1
+                last=i==len(R)-1
+                if not s==s:   # 平均が欠けた節目は判定できないので持ち続ける。終わりの節目では必ず決済する(W093: 以前は記録ごと消えていた)
+                    if pos and last: add(x,r,pos*F,g[(g.ts>x.ts)&(g.ts<=r.ts)],S);pos=0
+                    continue
+                U,L=r.o*(1+s),r.o*(1-s)
                 if pos and (last or (r.p<max(U,r.vw) if pos>0 else r.p>min(L,r.vw))): add(x,r,pos*F,g[(g.ts>x.ts)&(g.ts<=r.ts)],S);pos=0
-                if not pos and not last and i>0 and not r.stop and (r.p>max(U,r.vw) or r.p<min(L,r.vw)): pos=1 if r.p>U else -1;x=r
+                if not pos and not last and i>0 and not r.stop and (r.p>max(U,r.vw) or r.p<min(L,r.vw)): pos=1 if r.p>U else -1;x=r;opened+=1
+            assert not pos,(D,'決済されない取引')
+        assert opened==len(T),(opened,len(T))
     else:
         a,b=dict(最後の30分=('13:00','13:30'),アジア買い=('18:30','03:00'),欧米売り=('03:00','16:30'))[name]
         for D,g in M.groupby('day'):
             z=g.drop_duplicates('hm').set_index('hm',drop=False);S=rg.get(D,np.nan)/2
-            if a not in z.index or b not in z.index or not S>0 or z.stop[a]: continue
+            if a not in z.index or not S>0 or z.stop[a]: continue
+            if b not in z.index:   # 早く閉まる日は、その日の最後の節目で決済する(W093)
+                y=g[g.ts>z.ts[a]].sort_values('ts')
+                if not len(y): continue
+                b_=y.hm.iloc[-1]
+            else: b_=b
             d={'アジア買い':1,'欧米売り':-1}.get(name)
             if d is None:
                 if '08:30' not in z.index or '09:00' not in z.index: continue
                 d=int(np.sign(z.p['09:00']-z.p['08:30']))
-            if d: x,y=z.loc[a],z.loc[b];add(x,y,d,g[(g.ts>x.ts)&(g.ts<=y.ts)],S)
+            if d: x,y=z.loc[a],z.loc[b_];add(x,y,d,g[(g.ts>x.ts)&(g.ts<=y.ts)],S)
     return pd.DataFrame(T)
 if __name__=='__main__':
     a,b,out=sys.argv[1:]
