@@ -173,8 +173,15 @@ def too_long(d):
     return len(t) > 200 or bool(re.search(r"^\|.*\|\s*$", t, flags=re.M))
 
 
+ASK = re.compile(r"(?:よいですか|いいですか|よろしいですか|よろしいでしょうか|しましょうか|進めますか|続けますか|許可をいただけ)")
+
+
+def plain(d):
+    return re.sub(r"「[^」]*」|`[^`]*`|^>.*$", "", last_text(d), flags=re.M)   # 引用は除く
+
+
 def promises(d):
-    t = re.sub(r"「[^」]*」|`[^`]*`|^>.*$", "", last_text(d), flags=re.M)   # 引用は除く
+    t = plain(d)
     return [m.group(0) for m in PROMISE.finditer(t)]
 
 
@@ -228,6 +235,10 @@ def main():
         quiet = d.get("stop_hook_active") or d.get("background_tasks")
         if not quiet and st.get("worked") and too_long(d) and not field(entry(), "会話で報告する理由"):
             print(json.dumps({"decision": "block", "reason": "作業ルール R31: 会話での報告は基準を満たした時だけ。途中の成績や表は文書に残し、返答は短い一文にする。基準クリア・質問への回答・続行不能・誤りの訂正なら、着手記録に「- 会話で報告する理由:」を書く。"}, ensure_ascii=False))
+            return
+        ask = [] if quiet or field(entry(), "会話で報告する理由") else ASK.findall(plain(d))
+        if ask:
+            print(json.dumps({"decision": "block", "reason": "作業ルール R27/R32: 検証とその継続に許可は不要。尋ねずに実行する。本番の売買・プルリクエスト・支払い・環境の設定変更の確認なら、着手記録に「- 会話で報告する理由:」を書く。"}, ensure_ascii=False))
             return
         hit = [] if quiet else promises(d)
         if hit:

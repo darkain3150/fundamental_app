@@ -52,6 +52,7 @@ check("会話の記録からも約束を見つける", hook("Stop", transcript_p
 for n in FILES: read(n)
 hook("UserPromptSubmit", prompt="q"); log(B.format("W004") + "- 結果: d\n- 記録: W004\n"); denied(command="python3 a.py"); push()
 check("基準クリアでない長い返答を差し戻す", stop("途中の成績です。" * 40)); check("途中の表を差し戻す", stop("| a | b |\n|---|---|\n| 1 | 2 |"))
+check("許可の質問を差し戻す", stop("自動で再開する設定を入れてよいですか?")); check("引用した質問は止めない", not stop("「入れてよいですか」と尋ねたのは誤りでした。"))
 check("短い一文は止めない", not stop("検証を記録しました。基準を満たした候補はありません。"))
 log(B.format("W004") + "- 結果: d\n- 記録: W004\n- 会話で報告する理由: 基準クリア\n"); push(); check("理由があれば長い報告も通す", not stop("候補の成績です。" * 40))
 shutil.rmtree(T); print("失敗", fails); sys.exit(bool(fails))
