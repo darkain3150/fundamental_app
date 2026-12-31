@@ -2,10 +2,10 @@ from eng import *
 from sig import signals
 JPY=15000.0; INIT=1e7
 @njit(cache=True)
-def sim(o,h,l,c,uday,umin,month1,ei,ed,sl,tr,xi,strat,risk,maxpos,dlim,tlim,capfrac,taper,reset_on,swap,lock,mult):
+def sim(o,h,l,c,uday,umin,month1,ei,ed,sl,tr,xi,strat,risk,maxpos,dlim,tlim,capfrac,taper,reset_on,swap,lock,mult,mlow=0.,rp=0.,rf=0.):
     MP=60; pd_=np.zeros(MP);pe=np.zeros(MP);ps=np.zeros(MP);pt=np.zeros(MP);pb=np.zeros(MP);pl=np.zeros(MP);px_=np.zeros(MP,np.int64);pk=np.zeros(MP,np.int64);pi=np.zeros(MP,np.int64);on=np.zeros(MP,np.bool_);r0=np.zeros(MP)
     INIT=1e7;bal=INIT;J=15000.;ne=len(ei);k=0
-    T=[]; n=len(o); day_eq=INIT;prev_day_eq=INIT;halt=False;dead=False;mst=INIT;mlock=False
+    T=[]; n=len(o); day_eq=INIT;prev_day_eq=INIT;halt=False;dead=False;mst=INIT;mlock=False;mpk=INIT
     deq=np.zeros(n); minday=0.;mintot=1e18;peak=INIT;mdd=0.;maxopen=0;maxrisk=0.;maxlots=0.;ndis=0;resets=[];nhalt=0;maxnot=0.;worstday=np.zeros(n)
     withdrawn=0.
     while k<ne and ei[k]<=0:k+=1
@@ -21,7 +21,7 @@ def sim(o,h,l,c,uday,umin,month1,ei,ed,sl,tr,xi,strat,risk,maxpos,dlim,tlim,capf
             if reset_on and month1[i] and eq>=INIT*1.10:
                 w=eq-INIT; bal-=w;withdrawn+=w;eq=INIT;peak=INIT;resets.append((i,w))
             prev_day_eq=min(day_eq,eq) if (len(resets)>0 and resets[-1][0]==i) else day_eq;day_eq=eq;halt=False
-            if month1[i]: mst=eq;mlock=False
+            if month1[i]: mst=eq;mlock=False;mpk=eq
         # exits
         for p in range(MP):
             if not on[p]: continue
@@ -86,6 +86,11 @@ def sim(o,h,l,c,uday,umin,month1,ei,ed,sl,tr,xi,strat,risk,maxpos,dlim,tlim,capf
                     pb[p]=min(pb[p],l[i]+.3)
                     if pt[p]>0: ps[p]=min(ps[p],pb[p]+pt[p])
                 eq+=d*((c[i] if d>0 else c[i]+.3)-pe[p])*J*pl[p]
+        mpk=max(mpk,eq);g_=mpk/mst-1
+        if not mlock and i+1<n and ((mlow>0 and eq<=mst*(1-mlow)) or (rp>0 and g_>=rp and eq/mst-1<=(rf if rf>0 else g_/2))):
+            mlock=True
+            for p in range(MP):
+                if on[p]: px_[p]=i+1
         if lock>0 and not mlock and eq>=mst*(1+lock) and i+1<n:
             mlock=True
             for p in range(MP):
@@ -93,12 +98,12 @@ def sim(o,h,l,c,uday,umin,month1,ei,ed,sl,tr,xi,strat,risk,maxpos,dlim,tlim,capf
         peak=max(peak,eq);mdd=max(mdd,(peak-min(wq,eq))/peak);deq[i]=eq+withdrawn;worstday[i]=wq
     return T,deq,worstday,minday,mintot,mdd,maxopen,maxrisk,maxlots,ndis,nhalt,resets
 NM=['C1','C2L','C3','C4','C2']
-def go(A,e,risk,maxpos=(1,1,1,1,1),dlim=.03,tlim=.06,cap=.03,taper=0.,reset=True,swap=0.,lock=0.,mult=None):
+def go(A,e,risk,maxpos=(1,1,1,1,1),dlim=.03,tlim=.06,cap=.03,taper=0.,reset=True,swap=0.,lock=0.,mult=None,mlow=0.,rp=0.,rf=0.):
     e=e[e.s.isin([n for n in NM if risk[NM.index(n)]>0])]
     if not hasattr(A,'ud'):
         u=A.d.utc; A.ud=u.values.astype('datetime64[D]').astype(np.int64);A.um=(u.dt.hour*60+u.dt.minute).values
         mo=u.dt.year.values*12+u.dt.month.values; f=np.zeros(len(u),bool);f[1:]=mo[1:]!=mo[:-1];A.m1=f;A.mo=mo
-    T,q,w,md,mt,mdd,mo_,mr,ml,nd,nh,rs=sim(A.o,A.h,A.l,A.c,A.ud,A.um,A.m1,e.ei.values.astype(np.int64),e.d.values.astype(float),e.sl.values.astype(float),e.tr.values.astype(float),e.xi.values.astype(np.int64),e.s.map(NM.index).values.astype(np.int64),np.array(risk,float),np.array(maxpos,np.int64),dlim,tlim,cap,taper,reset,swap,lock,np.ones(len(e)) if mult is None else mult[e.index].values.astype(float))
+    T,q,w,md,mt,mdd,mo_,mr,ml,nd,nh,rs=sim(A.o,A.h,A.l,A.c,A.ud,A.um,A.m1,e.ei.values.astype(np.int64),e.d.values.astype(float),e.sl.values.astype(float),e.tr.values.astype(float),e.xi.values.astype(np.int64),e.s.map(NM.index).values.astype(np.int64),np.array(risk,float),np.array(maxpos,np.int64),dlim,tlim,cap,taper,reset,swap,lock,np.ones(len(e)) if mult is None else mult[e.index].values.astype(float),mlow,rp,rf)
     T=pd.DataFrame(T,columns=['i','x','d','s','lots','usd','pnl','risk']); 
     # monthly return: equity at first bar of UTC month vs previous (withdrawals added back), relative to that month's starting equity
     ix=np.r_[1,np.flatnonzero(A.m1),len(q)-1]; Q=q.copy();Q[0]=INIT
