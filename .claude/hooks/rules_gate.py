@@ -109,6 +109,9 @@ USE, WHYNOT = "逆算した理由の使い方", "候補が出なかった理由"
 NOCAND = re.compile(r"候補(?:は|が|:|:)?[^。\n]{0,12}?(?:0|0|なし|ない|無し|ありません|出な)")
 
 
+RESULT = re.compile(r"(?:候補|基準を満た|合格)[^。\n]{0,20}?(?:0本|0件|なし|ない|無し|ありません|出ていません|出ません|いません)|シャープ|マイナス月|勝率|月平均|黒字|赤字")
+
+
 def why_files():
     d = os.path.join(ROOT, "research/xauusd/why")
     return {f for f in os.listdir(d) if f.endswith(".md")} if os.path.isdir(d) else set()
@@ -249,6 +252,17 @@ def main():
     elif ev == "Stop" and not sub:
         st = load(sid)
         quiet = d.get("stop_hook_active") or d.get("background_tasks")
+        why = field(entry(), "会話で報告する理由")
+        # 結果への言及は、裏で検証が動いていても報告にあたる(F013)
+        if st.get("worked") and not d.get("stop_hook_active") and not why and RESULT.search(plain(d)):
+            print(json.dumps({"decision": "block", "reason": "作業ルール R31/R34: 基準を満たすまで、結果を会話に書かない。「候補なし」の一文も報告にあたる。結果に触れた文を消す。"}, ensure_ascii=False))
+            return
+        if st.get("worked") and not d.get("stop_hook_active") and NOCAND.search(field(entry(), "結果")) and not cites_why(entry(), WHYNOT):
+            print(json.dumps({"decision": "block", "reason": f"作業ルール R33: 候補が出なかった検証なのに「{WHYNOT}」がない。why.py の逆算を動かし、文書 why/◯◯.md と、直接・検知・仕組みの視点の理由を書く。"}, ensure_ascii=False))
+            return
+        if st.get("worked") and not quiet and not why and NOCAND.search(field(entry(), "結果")):
+            print(json.dumps({"decision": "block", "reason": "作業ルール R34: 基準を満たした候補がないのに、検証が動いていない。research/xauusd/hunt.py を裏で走らせるか、次の仮説の検証をこの手番で始める。"}, ensure_ascii=False))
+            return
         if not quiet and st.get("worked") and too_long(d) and not field(entry(), "会話で報告する理由"):
             print(json.dumps({"decision": "block", "reason": "作業ルール R31: 会話での報告は基準を満たした時だけ。途中の成績や表は文書に残し、返答は短い一文にする。基準クリア・質問への回答・続行不能・誤りの訂正なら、着手記録に「- 会話で報告する理由:」を書く。"}, ensure_ascii=False))
             return
@@ -266,8 +280,6 @@ def main():
         for n in ("結果", "記録"):
             if not field(e, n):
                 bad.append(f"task_log.md の最新の記録に「{n}」がない(記録には更新した F/W/R 番号、なければ「なし」と理由)")
-        if NOCAND.search(field(e, "結果")) and not cites_why(e, WHYNOT):
-            bad.append(f"候補が出なかった検証なのに「{WHYNOT}」がない(R33。why.py の逆算を動かし、文書 why/◯◯.md と、直接・検知・仕組みの視点の理由を書く)")
         if git("status", "--porcelain", "--", "docs/work", "research/xauusd/why").stdout.strip():
             bad.append("docs/work か research/xauusd/why に未コミットの記録がある")
         up = git("rev-list", "--count", "@{u}..HEAD")
