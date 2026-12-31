@@ -8,6 +8,17 @@
 
 T060 以前の記録(ユーザー提示のロジックの原文を含む)は `archive/2026-12-31_reset/docs/task_log.md`。
 
+## T081 17巡目の取得の失敗を直し、ほかの通貨建ての金の抜けを測る(2026-12-31)
+- ユーザー原文: なし(裏の作業が失敗で終わった通知を受けた続き。R27・R34)
+- 知見に基づく推論: W010: 取得は件数と期間を先に確かめる。R03: 取れない通貨は補わず、欠けたまま扱う。W047: 取引回数を並べ、0回の決まりを見つける。W086: 比較は後ろへだけずらす。W095: 買いと売りを合わせた形で選ぶ。F011・F013: 途中の成績は会話に書かない。
+- 知見にない新規の推論: 未検証。円建ての抜けの良さが、円に固有(日本の買い手)か、ドル以外で見た金に共通(ドルの動きを除いた金の強さ)かは、5通貨を並べれば分かれる。
+- 逆算した理由の使い方: why/TICK2_WHY.md の7節・8節「流れのない時期に負けない利益源がない」に当てる。
+- 枝分け: ①失敗の原因(取得か計算か) ②通貨ごとの差 ③多数決と全部一致 ④ドル建ての同じ決まりとの比較 ⑤ほかの決まりとの組
+- 使う指標: 売買手順どおりの費用後の損益、口座の失格と到達の回数/年。
+- 結果: 取得と計算は成功しており、失敗は最後の表示コマンドの書き方の誤りだった。17巡目で、円建ての良さは抜けの形の力と分かった。18巡目(暦と行事)は通過0。基準を満たす形はなし。19巡目(抜けの持ち方)を裏で実行中。
+- 候補が出なかった理由: why/TICK2_WHY.md の9節。直接: 円建てはドル建てとほぼ同じ、暦は回数と力が足りない。検知: 条件をそろえた相手を置いて分かった。仕組み: 続くことに乗る形が負ける時期を埋めるものがない。
+- 記録: W098、TICK_RESULTS.md(17・18巡目、19巡目の決めごと)、why/TICK2_WHY.md、r18.py・r19.py。新しい指摘はなし。
+
 ## T080 ユーザー提示: キルゾーンの高安の掃き(16巡目。2026-12-31)
 - ユーザー原文: 「An ICT-style killzone sweep indicator is available for XAUUSD, focused on the Asian, London, and New York windows. It draws session boxes, then tracks the prior enabled killzone high/low into the next window using dotted levels. / A sweep is marked only when a completed candle trades beyond the prior high/low and closes back inside, generating an arrow (down for highs, up for lows). If a candle closes beyond a level first, that side is considered broken and no sweep is reported. Only the first sweep per level is annotated, with optional one-shot alerts on candle close. / Designed for H1 and lower; higher timeframes render nothing. Sessions are configurable in server time (defaults: Asia 3–7, London 9–12, New York 14–17) with up to 60 days of history, full display customization, and an object prefix for multiple instances. Rebuild runs once per new candle」
 - 知見に基づく推論: F018・W093・W047: 合図・入った数・記録した数を並べ、合わなければ止める。W086: 比較は後ろへだけずらす。W028: 合図の足が確定した後の気配で入る。W061: 水準は入った時の値に固定する。F016: 発注時に損切りと利確の位置を決める。F005: 買いと売りを別々に測り、W095により、買いと売りを合わせた形でも測る。W088: 年をまたいで分ける。F014: 提示にない制限は足さない。R31: 成績は文書に残し、会話に書かない。
