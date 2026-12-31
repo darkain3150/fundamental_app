@@ -167,6 +167,12 @@ def last_text(d):
     return ""
 
 
+def too_long(d):
+    """途中報告とみなす長さ(200字超)か、表を含むか。"""
+    t = last_text(d)
+    return len(t) > 200 or bool(re.search(r"^\|.*\|\s*$", t, flags=re.M))
+
+
 def promises(d):
     t = re.sub(r"「[^」]*」|`[^`]*`|^>.*$", "", last_text(d), flags=re.M)   # 引用は除く
     return [m.group(0) for m in PROMISE.finditer(t)]
@@ -219,7 +225,11 @@ def main():
             save(sid, st)
     elif ev == "Stop" and not sub:
         st = load(sid)
-        hit = [] if d.get("stop_hook_active") or d.get("background_tasks") else promises(d)
+        quiet = d.get("stop_hook_active") or d.get("background_tasks")
+        if not quiet and st.get("worked") and too_long(d) and not field(entry(), "会話で報告する理由"):
+            print(json.dumps({"decision": "block", "reason": "作業ルール R31: 会話での報告は基準を満たした時だけ。途中の成績や表は文書に残し、返答は短い一文にする。基準クリア・質問への回答・続行不能・誤りの訂正なら、着手記録に「- 会話で報告する理由:」を書く。"}, ensure_ascii=False))
+            return
+        hit = [] if quiet else promises(d)
         if hit:
             print(json.dumps({"decision": "block", "reason": "作業ルール R30: 始めていない作業を「やります」と書いて終わろうとしている。今その作業を始めるか、約束の文を取り消して未着手と書く。\n- " + "\n- ".join(hit[:3])}, ensure_ascii=False))
             return
