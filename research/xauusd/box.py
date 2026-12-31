@@ -2,6 +2,7 @@
 import sys,re,pickle,time
 from feat import *
 from logics import L,SC,K
+BX='box.pkl' if TF==15 else f'box{TF}.pkl'
 def ev(x,F):
     q={'P':P,'up':up,'dn':dn,'rm':rm,'recent':recent,'np':np,'abs':np.abs,'maximum':np.maximum,'minimum':np.minimum,'__builtins__':{}};q.update({k:v for k,v in F.items() if k!='t'});return eval(x,q)
 def inspect():
@@ -62,7 +63,7 @@ def sim(o,h,l,bar,i0,sig,mode,opx,sd,trl,ex,sgn,last1,atr):
 class Box:
     def __init__(s,end='2025-12-31 23:59'):
         s.A=A=Data(end);s.F=F=feats(A);n=len(F['c']);m=F['m'];lb=pd.Series(F['i1']).groupby(F['day']).transform('max').values;s.last1=lb.astype(np.int64)
-        s.ok=(m+15<=1290)&(m+15>=120)&~F['blk']&~np.isnan(F['a'])&~np.isnan(F['da']);u=F['um'];s.ok&=~((u<15)|(u>=22*60))
+        s.ok=(m+TF<=1290)&(m+TF>=120)&~F['blk']&~np.isnan(F['a'])&~np.isnan(F['da']);u=F['um'];s.ok&=~((u<15)|(u>=22*60))
         s.sc={f:[(z[0],ev(z[1],F)&True,ev(z[2],F)&True,ev(z[3],F)&True) for z in v] for f,v in SC.items()}
         nan=np.full(n,np.nan);s.nan=nan;s.th=[]
         for x in L:
@@ -94,4 +95,4 @@ if __name__=='__main__':
     print('重複',len(R)-len(keep),'→ 箱に入る本数',len(keep))
     T=pd.DataFrame([dict(売買='買' if b.th[i]['sg']>0 else '売',場面=b.th[i]['f'],考え方=b.th[i]['k'],仮説=i,n=len(R[i,j])) for i,j in keep]);print('使われた仮説',T.仮説.nunique(),'/',len(L));print(pd.crosstab(T.場面,T.売買).T.to_string());print(pd.crosstab(T.考え方,T.売買).T.to_string());print('3年の取引数 中央',T.n.median(),'合計',T.n.sum())
     bad=[b.th[i]['nm'] for i in range(len(L)) if i not in set(T.仮説)];print('1本も残らない仮説',bad)
-    pickle.dump({q:R[q] for q in keep},open(S+'box.pkl','wb'))
+    pickle.dump({q:R[q] for q in keep},open(S+BX,'wb'))

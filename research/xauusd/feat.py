@@ -1,6 +1,7 @@
 """T010 15分足の状態量。すべて、その足の確定時点で分かる値だけ。上位足は確定した足のみ。"""
 from eng import *
 from events import events,blocked
+TF=int(__import__('os').environ.get('XAU_TF','15'))   # 判断に使う足(分)。既定は15
 def P(x,n=1):
     r=np.full(len(x),np.nan);r[n:]=np.asarray(x,float)[:-n];return r
 def ema(x,n): return pd.Series(x).ewm(span=n,adjust=False,min_periods=n).mean().values
@@ -19,9 +20,9 @@ def swings(h,l,k):
         o+=[r1,r2]
     return o
 def feats(A):
-    d=A.d.assign(i=np.arange(len(A.d)));g=d.groupby(d.srv.dt.floor('15min')).agg(o=('o','first'),h=('h','max'),l=('l','min'),c=('c','last'),v=('v','sum'),utc=('utc','last'),i0=('i','first'),i1=('i','last'))
+    d=A.d.assign(i=np.arange(len(A.d)));g=d.groupby(d.srv.dt.floor(f'{TF}min')).agg(o=('o','first'),h=('h','max'),l=('l','min'),c=('c','last'),v=('v','sum'),utc=('utc','last'),i0=('i','first'),i1=('i','last'))
     t=g.index;F={};F['o'],F['h'],F['l'],F['c'],F['v']=[g[k].values.astype(float) for k in 'ohlcv'];o,h,l,c,v=[F[k] for k in 'ohlcv'];n=len(c)
-    tr=np.maximum(h,P(c))-np.minimum(l,P(c));F['a']=2*rm(tr,56);a=F['a'];F['tr']=tr
+    tr=np.maximum(h,P(c))-np.minimum(l,P(c));F['a']=(60/TF)**.5*rm(tr,840//TF);a=F['a'];F['tr']=tr
     F['rng']=np.maximum(h-l,.01);F['body']=c-o;F['clv']=(c-l)/F['rng'];F['uw']=(h-np.maximum(o,c))/F['rng'];F['lw']=(np.minimum(o,c)-l)/F['rng']
     for k in(20,50,200): F[f'e{k}']=ema(c,k)
     day=t.normalize();F['day']=day.values;gd=pd.Series(day);k0=lambda x:pd.Series(x).groupby(day.values)
@@ -35,12 +36,12 @@ def feats(A):
     wk=(day-pd.to_timedelta(day.dayofweek,unit='D'));W=A.d.groupby((A.d.srv.dt.normalize()-pd.to_timedelta(A.d.srv.dt.dayofweek,unit='D'))).agg(o=('o','first'),h=('h','max'),l=('l','min'),c=('c','last'));aw=lambda x:x.reindex(wk).values.astype(float)
     F['wo'],F['pwh'],F['pwl'],F['pwc'],F['dow']=aw(W.o),aw(W.h.shift()),aw(W.l.shift()),aw(W.c.shift()),day.dayofweek.values
     def win(a_,b_):
-        k=(F['m']>=a_)&(F['m']<b_);x=pd.Series(np.where(k,h,np.nan)).groupby(day.values).transform('max').values;y=pd.Series(np.where(k,l,np.nan)).groupby(day.values).transform('min').values;z=F['m']>=b_-15   # 区間の最後の足が確定した後だけ
+        k=(F['m']>=a_)&(F['m']<b_);x=pd.Series(np.where(k,h,np.nan)).groupby(day.values).transform('max').values;y=pd.Series(np.where(k,l,np.nan)).groupby(day.values).transform('min').values;z=F['m']>=b_-TF   # 区間の最後の足が確定した後だけ
         return np.where(z,x,np.nan),np.where(z,y,np.nan)
     F['ah'],F['al']=win(180,540);F['lh'],F['ll']=win(600,900);F['nh'],F['nl']=win(930,1020)
     F['s1h'],F['s2h'],F['s1l'],F['s2l']=swings(h,l,3)
     for q,z in(('H','1h'),('Q','4h')):
-        b=A.d.groupby(A.d.srv.dt.floor(z)).agg(o=('o','first'),h=('h','max'),l=('l','min'),c=('c','last'));bi=b.index;ed=bi+pd.Timedelta(z);pos=np.searchsorted(ed.values,(t+pd.Timedelta('15min')).values,side='right')-1   # 確定済みの最後の足
+        b=A.d.groupby(A.d.srv.dt.floor(z)).agg(o=('o','first'),h=('h','max'),l=('l','min'),c=('c','last'));bi=b.index;ed=bi+pd.Timedelta(z);pos=np.searchsorted(ed.values,(t+pd.Timedelta(f'{TF}min')).values,side='right')-1   # 確定済みの最後の足
         ok=pos>=0;pp=np.maximum(pos,0);f=lambda x:np.where(ok,np.asarray(x,float)[pp],np.nan)
         F[q+'o'],F[q+'h'],F[q+'l'],F[q+'c']=[f(b[k]) for k in 'ohlc'];F[q+'h1'],F[q+'l1'],F[q+'c1'],F[q+'o1']=f(b.h.shift()),f(b.l.shift()),f(b.c.shift()),f(b.o.shift());F[q+'e20'],F[q+'e50']=f(ema(b.c.values,20)),f(ema(b.c.values,50));F[q+'e20p']=f(P(ema(b.c.values,20),3))
         w=swings(b.h.values,b.l.values,2)
@@ -60,20 +61,20 @@ def feats(A):
     ob=np.where(c>P(c),v,np.where(c<P(c),-v,0.));F['obv']=rm(ob,16,'sum')/rm(v,16,'sum');F['ac']=pd.Series(np.r_[np.nan,np.diff(c)]).rolling(48).corr(pd.Series(P(np.r_[np.nan,np.diff(c)]))).values
     F['r50']=np.round(c/50)*50;F['r10']=np.round(c/10)*10;pv_=(F['ph']+F['pl']+F['pc'])/3;F['pv']=pv_;F['pr1']=2*pv_-F['pl'];F['ps1']=2*pv_-F['ph']
     for s,z in(('ag','XAGUSD'),('jp','USDJPY')):
-        u=pd.read_parquet(S+z+'_u.pq').set_index('srv').c;u=u[u.index<=A.d.srv.iloc[-1]];x=u.reindex(t+pd.Timedelta('14min'),method='ffill',tolerance=pd.Timedelta('20min')).values.astype(float);F[s]=x
+        u=pd.read_parquet(S+z+'_u.pq').set_index('srv').c;u=u[u.index<=A.d.srv.iloc[-1]];x=u.reindex(t+pd.Timedelta(f'{TF-1}min'),method='ffill',tolerance=pd.Timedelta('20min')).values.astype(float);F[s]=x
         q=np.r_[np.nan,np.diff(np.log(x))];sd=rm(q,96,'std',60)
         for k in(4,16): F[f'{s}{k}']=(np.log(x)-P(np.log(x),k))/(sd*k**.5)
     q=np.r_[np.nan,np.diff(np.log(c))];sd=rm(q,96,'std',60)
     for k in(4,16): F[f'g{k}']=(np.log(c)-P(np.log(c),k))/(sd*k**.5)
     F['agh'],F['agl']=P(rm(F['ag'],48,'max',40)),P(rm(F['ag'],48,'min',40));gs=np.log(c/F['ag']);F['gsz']=(gs-rm(gs,480,'mean',300))/rm(gs,480,'std',300);F['cj']=pd.Series(q).rolling(96,min_periods=60).corr(pd.Series(np.r_[np.nan,np.diff(np.log(F['jp']))])).values
-    u=g.utc.dt.floor('15min')+pd.Timedelta('15min')   # 足の終わりの時刻(=次に入れる時刻)
+    u=g.utc.dt.floor(f'{TF}min')+pd.Timedelta(f'{TF}min')   # 足の終わりの時刻(=次に入れる時刻)
     for k,z in(('ln','Europe/London'),('ny','America/New_York'),('cn','Asia/Shanghai'),('jt','Asia/Tokyo')):
         w=u.dt.tz_localize('UTC').dt.tz_convert(z);F[k]=(w.dt.hour*60+w.dt.minute).values
     F['um']=(u.dt.hour*60+u.dt.minute).values
     from fund import dirs
     H=dirs(D,A);fd=lambda k:np.nan_to_num(np.sign(al(H[1,k])));F['fL'],F['fM'],F['fS']=fd('長'),fd('中'),fd('短')
-    E=events();ev=E.t.values.astype('datetime64[ns]');j=np.searchsorted(ev,(t+pd.Timedelta('15min')).values.astype('datetime64[ns]'),side='right')-1;F['evh']=np.where(j>=0,((t+pd.Timedelta('15min')).values.astype('datetime64[ns]')-ev[np.maximum(j,0)])/np.timedelta64(1,'h'),np.nan)
-    F['blk']=blocked((t+pd.Timedelta('15min')).values,E)
+    E=events();ev=E.t.values.astype('datetime64[ns]');j=np.searchsorted(ev,(t+pd.Timedelta(f'{TF}min')).values.astype('datetime64[ns]'),side='right')-1;F['evh']=np.where(j>=0,((t+pd.Timedelta(f'{TF}min')).values.astype('datetime64[ns]')-ev[np.maximum(j,0)])/np.timedelta64(1,'h'),np.nan)
+    F['blk']=blocked((t+pd.Timedelta(f'{TF}min')).values,E)
     # 基準の建玉: 買い=H1の山を上抜けて保有し谷を割るまで / 売り=H1の谷を1ATR以上の勢いで割って保有しH1の20本平均を戻すまで
     def hold(en,ex,s):
         e=np.full(n,np.nan);pk=e.copy();ag=e.copy();on=False

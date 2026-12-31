@@ -1,6 +1,6 @@
 """T010 優位性の所在。box_an.py main / rand0..3(無作為な入り口との比較) / ind(独立本数)"""
 from box import *
-b=Box();R=pickle.load(open(S+'box.pkl','rb'));A=b.A;ks=list(R)
+b=Box();R=pickle.load(open(S+BX,'rb'));A=b.A;ks=list(R)
 def tab():
     o=[]
     for q,(i,j) in enumerate(ks):
@@ -10,7 +10,7 @@ def ct(x,d):
     """日でまとめたt値(同じ日の取引は独立でないため)。"""
     g=(x-x.mean()).groupby(d.values).sum();return x.mean()*len(x)/np.sqrt((g**2).sum()) if len(g)>5 else np.nan
 if __name__=='__main__':
-    T=tab();T.to_pickle(S+'boxT.pkl');m=sys.argv[1]
+    T=tab();T.to_pickle(S+BX.replace('box','boxT'));m=sys.argv[1]
     if m=='main':
         T['p']=np.where(T.y<2025,'設計','2025');nm={1:'買',-1:'売'}
         def row(g): 
@@ -32,6 +32,6 @@ if __name__=='__main__':
         T['p']=np.where(T.y<2025,'a','b');o=[]
         for i,g in T.groupby('i'):
             x,y=g[g.p=='a'],g[g.p=='b'];z=b.th[i];o.append(dict(売買='買' if z['sg']>0 else '売',場面=z['f'],考え方=z['k'],名前=z['nm'],n=len(g),本数=g.q.nunique(),設計=x.R.mean(),t設=ct(x.R,x.day),y25=y.R.mean(),t25=ct(y.R,y.day),勝pips=g.pnl[g.pnl>0].mean()*10,負pips=g.pnl[g.pnl<=0].mean()*10,時間=g.hr.mean()))
-        O=pd.DataFrame(o);O['mn']=O[['設計','y25']].min(axis=1);O.to_csv(S+'box_th.csv',index=False)
+        O=pd.DataFrame(o);O['mn']=O[['設計','y25']].min(axis=1);O.to_csv(S+BX.replace('.pkl','_th.csv'),index=False)
         for v in('買','売'):
             q=O[O.売買==v];print(v,'仮説',len(q),'設計プラス',(q.設計>0).sum(),'両期間プラス',(q.mn>0).sum(),'偶然の見込み(符号が独立)',round((q.設計>0).mean()*(q.y25>0).mean()*len(q)),'順位相関',round(q.設計.corr(q.y25,method='spearman'),3));print(q.sort_values('mn',ascending=False).head(18).drop(columns='mn').round(3).to_string(index=False))

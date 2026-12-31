@@ -7,7 +7,7 @@ PostToolUse      Read で実際に読んだ行を記録する
 PreToolUse       全文既読と着手記録がそろうまで、作業系ツールを拒否する
 Stop             結果の記録とコミットがなければ終了を差し戻す
 """
-import hashlib, json, os, re, shlex, subprocess, sys, tempfile
+import fcntl, hashlib, json, os, re, shlex, subprocess, sys, tempfile
 
 ROOT = os.path.realpath(os.environ.get("CLAUDE_PROJECT_DIR") or os.path.join(os.path.dirname(os.path.abspath(__file__)), "../.."))
 WORK = os.path.join(ROOT, "docs/work")
@@ -150,6 +150,9 @@ def main():
     d = json.load(sys.stdin)
     ev, sid = d.get("hook_event_name", ""), d.get("session_id", "none")
     sub = bool(d.get("agent_id"))
+    # 並列の Read が同時に状態を書き換えると既読が消えるため、終了まで排他にする
+    lock = open(state_path(sid) + ".lock", "w")
+    fcntl.flock(lock, fcntl.LOCK_EX)
 
     if ev == "SessionStart":
         st = load(sid)
