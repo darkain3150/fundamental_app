@@ -29,7 +29,7 @@ if __name__=='__main__':
         with contextlib.redirect_stdout(io.StringIO()): import hunt;q=hunt.Parts()
         p=Free((q.b,q.G))
     else: p=Free()
-    Lv,Sc=bases(type('o',(),dict(b=p.b,G=p.G,n=p.n,dn=p.dn)));p.G=p.b.sc=p.b.th=q=None;p.b.F={k:p.b.F[k] for k in 'clha'};import gc,ctypes;gc.collect();ctypes.CDLL('libc.so.6').malloc_trim(0);print('足',TF,'水準',len(Lv),'量',len(Sc),flush=True);O=[];i=0;nf={1:12,5:60,15:120,60:300}[TF]
+    Lv,Sc=bases(type('o',(),dict(b=p.b,G=p.G,n=p.n,dn=p.dn)));p.G=p.b.sc=p.b.th=q=None;p.b.F={k:p.b.F[k] for k in 'clha'};import gc,ctypes;gc.collect();ctypes.CDLL('libc.so.6').malloc_trim(0);print('足',TF,'水準',len(Lv),'量',len(Sc),flush=True);f_=S+f'widef_{TF}.pkl';O=pickle.load(open(f_,'rb'))[1] if os.path.exists(f_) else [];i=O[-1]['束']+1 if O else 0;nf={1:12,5:60,15:120,60:300}[TF]
     while time.time()-t0<sec:
         nm,(b,s)=batch(p,Lv,Sc,np.random.default_rng([281,TF,i]),nf)
         for sd,D in(('買',b),('売',s)):
