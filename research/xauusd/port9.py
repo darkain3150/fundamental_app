@@ -1,4 +1,4 @@
-"""9巡目の組: 30分の節目の形を、時価で日ごとの損益(損切り幅あたり)に直し、選ぶ期間だけで選んで組にする。使い方: port9.py"""
+"""9巡目の組: 30分の節目の形を、時価で日ごとの損益(損切り幅あたり)に直し、選ぶ期間だけで選んで組にする。使い方: port9.py [追加の出力名 r10 …]"""
 import numpy as np,pandas as pd,r7
 M=r7.table();ts=M.ts.values;e=M.e.values;DAY=86400000;dayu=ts//DAY
 def daily(z):
@@ -9,9 +9,10 @@ def daily(z):
     return pd.Series(r).groupby(pd.to_datetime(dayu*DAY,unit='ms')).sum()
 def load():
     Z=[]
-    for f in('r56all','r7','r8','r9'):
+    for f in FS:
         z=pd.read_parquet(r7.D+f+'.pq',filters=[('rep','==',-1)]);z[['ti','to']]=z[['ti','to']].astype(np.int64);Z.append(z)
     return pd.concat(Z)
+FS=('r56all','r7','r8','r9')+tuple(a for a in __import__('sys').argv[1:] if a[0]=='r')
 sh=lambda x:x.mean()/x.std()*252**.5 if len(x) and x.std()>0 else np.nan
 SEG=dict(選1=('2024-07-01','2025-06-30'),選2=('2026-01-01','2026-07-31'),確1=('2025-07-01','2025-12-31'),確2=('2026-08-01','2026-11-30'),最後=('2023-01-01','2024-06-30'),全=('2023-01-01','2026-11-30'))
 if __name__=='__main__':
