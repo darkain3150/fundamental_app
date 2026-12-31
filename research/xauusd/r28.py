@@ -3,13 +3,13 @@ import itertools,numpy as np,pandas as pd,r15,r23
 from r26 import *
 TS=r23.TS;UD=TS//86400000;NY=r23.ny;SDi=((NY+pd.Timedelta('6h')).normalize().values.astype('datetime64[D]').astype(int));NG=np.append(0,np.maximum(np.diff(SDi),0))
 @njit
-def acct(A,Bk,O,H,L,C,LV,ST,UD,NG,i0,scale,fl,rate,risk,dk):
+def acct(A,Bk,O,H,L,C,LV,ST,UD,NG,i0,scale,fl,rate,risk,dk,fee=200.,z=93.):
     """A,Bk: 2つの持ち高(価格1単位=0.001$ あたり資金の%、満額の時)。戻り: 結果(1到達/-1失格/0途中), 終わりの足, 最悪の日, 最低, 最大の含み損, 売買回数, 3%の守りの回数"""
     E=100.;base=100.;f=1.;day=-1;rest=False;lk=np.zeros(2);blk=np.array([9.,9.]);lot=np.zeros(2);ent=np.zeros(2);wd=0.;mn=100.;mo=0.;nt=0;ng=0;rs=True
     K=15./1e5   # 1lot・0.001$ = 15円 = 0.00015%
     for i in range(i0,len(C)):
         if UD[i]!=day:
-            day=UD[i];base=E;rest=False;rs=True;f=min(1.,max(fl,(E-93.)/7.))
+            day=UD[i];base=E;rest=False;rs=True;f=min(1.,max(fl,(E-z)/(100.-z)))
             if E>106.: f=min(f,.5)
         # 建て直し
         tot=0.
@@ -24,7 +24,7 @@ def acct(A,Bk,O,H,L,C,LV,ST,UD,NG,i0,scale,fl,rate,risk,dk):
                 if same: t=lot[k]
                 else: t=0.
             if t!=lot[k]:
-                q=abs(t-lot[k]);E-=q*200*K;nt+=1
+                q=abs(t-lot[k]);E-=q*fee*K;nt+=1
                 if same and abs(t)>abs(lot[k]): ent[k]=(ent[k]*lot[k]+O[i]*(t-lot[k]))/t
                 elif not same: ent[k]=O[i]
                 lot[k]=t
@@ -48,14 +48,14 @@ def acct(A,Bk,O,H,L,C,LV,ST,UD,NG,i0,scale,fl,rate,risk,dk):
             if E<base*.95 or E<90.: return -1,i,min(wd,E/base-1),min(mn,E),mo,nt,ng
             wd=min(wd,E/base-1);mn=min(mn,E);mo=min(mo,fo-cut)
             for k in range(2):
-                if lot[k]!=0: E-=abs(lot[k])*200*K;nt+=1;blk[k]=np.sign(lot[k]);lot[k]=0.
+                if lot[k]!=0: E-=abs(lot[k])*fee*K;nt+=1;blk[k]=np.sign(lot[k]);lot[k]=0.
             if why==1: rest=True;blk[:]=9.
             else: ng+=1
             continue
         wd=min(wd,lo/base-1);mn=min(mn,lo);mo=min(mo,fw)
         if lo<base*.95 or lo<90.: return -1,i,wd,mn,mo,nt,ng
         E+=(lot[0]+lot[1])*(C[i]-O[i])*K
-        if E-(abs(lot[0])+abs(lot[1]))*200*K>=108.: return 1,i,wd,mn,mo,nt+(lot[0]!=0)+(lot[1]!=0),ng
+        if E-(abs(lot[0])+abs(lot[1]))*fee*K>=108.: return 1,i,wd,mn,mo,nt+(lot[0]!=0)+(lot[1]!=0),ng
         if i+1<len(C): E+=(lot[0]+lot[1])*(O[i+1]-C[i])*K-sw
     return 0,len(C),wd,mn,mo,nt,ng
 def books():
