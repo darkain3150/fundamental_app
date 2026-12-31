@@ -37,7 +37,7 @@ if __name__=='__main__':
     import sys;K,U=sys.argv[1:3];FS=sys.argv[3].split(',') if len(sys.argv)>3 else('r2b','r2c')
     Z=pd.concat([pd.read_parquet(os.environ['XAU_WORK']+f'/duka/{n}.pq',filters=[('k','==',K),('u','==',U)]) for n in FS]);Z[['ti','to']]=Z[['ti','to']].astype(np.int64);Z=Z[Z.ti<pd.Timestamp('2026-12-01').value//10**6].sort_values('ti')
     x=np.unique((Z.to//DAY*DAY).values);mid0=dict(zip(x,mids(x)));u=np.unique(Z.ti.values);g_mid=dict(zip(u,mids(u)))
-    for r in(.4,.5,.6):
+    for r in(.25,.5):
         M,f,w,dd=account(Z[Z.rep==-1],r,mid0);print('本物',r,[float(round(x,1)) for x in M.values()],'失格',f,'最悪日',round(w,2),'最大下落',round(dd,2),judge(list(M.values())))
         n=0;q=[]
         for k in range(30):
