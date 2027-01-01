@@ -1,6 +1,6 @@
 """155巡目: 151・152巡目の選び方を、無作為に選んだ1,000通りと比べる。決めごとは TICK_RESULTS.md。使い方: rand155.py 200 1"""
 import os
-p_=os.path.join(os.path.dirname(os.path.abspath(__file__)),'conc147.py');s_=open(p_,encoding='utf-8').read();exec(compile(s_[:s_.index("if __name__=='__main__'")].replace("os.path.join(os.path.dirname(os.path.abspath(__file__)),'long144.py')","os.path.join(os.path.dirname(p_),'long144.py')"),p_,'exec'))
+_f=os.path.join(os.path.dirname(os.path.abspath(__file__)),'conc147.py');_s=open(_f,encoding='utf-8').read();exec(compile(_s[:_s.index("\nif __name__==")],_f,'exec'))
 def ujob(a):
     for u in range(a,min(a+10,len(UE))):
         for e in UE[u][1]: pos(*UE[u][0],e);PU[u]+=(W_/len(UE[u][1])).astype('f4')
