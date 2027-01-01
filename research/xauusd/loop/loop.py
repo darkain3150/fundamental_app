@@ -70,10 +70,22 @@ def row(c): v=np.zeros(len(KEY)+1);v[0]=1;v[[IX[(k,c[k])] for k in LV]]=1;return
 class Mind:
     """研究の成績から、探し方の要素ごとの効き目を見込む(要素の足し算、ばらつき0.12、1回の誤差0.3)"""
     def __init__(s): s.P=np.diag(np.r_[4.,np.full(len(KEY),1/.12**2)]);s.q=np.zeros(len(KEY)+1);s.n=np.zeros(len(KEY)+1,int)
-    def add(s,o): v=row(o['cfg']);s.P+=np.outer(v,v)/.09;s.q+=v*o['r']/.09;s.n+=v.astype(int)
+    def add(s,o): v=row(o['cfg']);s.P+=np.outer(v,v)/.09;s.q+=v*o.get('新',o['r'])/.09;s.n+=v.astype(int)
     def post(s): C=np.linalg.inv(s.P);return C@s.q,C
     def choose(s,r):
         m,C=s.post();w=r.multivariate_normal(m,C);bad={j for j in range(1,len(m)) if s.n[j]>=30 and KEY[j-1][0]=='系統' and m[0]+m[j]+2*(C[0,0]+C[j,j]+2*C[0,j])**.5<.2};L=[c for c in(rand(r) for _ in range(300)) if IX[('系統',c['系統'])] not in bad] or [rand(r)];return max(L,key=lambda c:row(c)@w)
+class Seen:
+    """前の研究と似た損益の繰り返しを、探し方の学習でだけ割り引く(175巡目)。記録の r・組・関門には使わない"""
+    def __init__(s): s.Z=[];s.r=[]
+    def add(s,o,x):
+        z=np.asarray(x,'f4');z=z-z.mean();k=float(np.linalg.norm(z));o['新']=o['r']
+        if k<=1e-9: return
+        z/=k
+        if s.Z:
+            C=np.array(s.Z)@z;j=int(C.argmax());c=float(C[j])
+            if c>.3: o['新']=round(min(o['r'],0. if c>.95 else (o['r']-c*s.r[j])/(1-c*c)**.5),3)
+            o['似']=round(c,2)
+        s.Z.append(z);s.r.append(o['r'])
 def rand(r):
     while True:
         c={k:v[int(r.integers(len(v)))] for k,v in LV.items()}
@@ -114,7 +126,7 @@ def reflect(L,X,nA,M,say):
 def main():
     nw=int(sys.argv[1]) if len(sys.argv)>1 else 3;cap=int(sys.argv[2]) if len(sys.argv)>2 else 10**9;os.makedirs(LED+'forms',exist_ok=True);lk=open(LED+'lock','w');fcntl.flock(lk,fcntl.LOCK_EX|fcntl.LOCK_NB);engine.lock();setup();say=lambda s:print(time.strftime('%m-%d %H:%M'),s,flush=True)
     nA,nB=int(A.wk.sum()),int(B.wk.sum());RB=(nA+nB)*2;L=jl(LED+'ledger.jsonl');fx=LED+'daily.f2';open(fx,'ab').close();raw=open(fx,'rb').read()
-    n=min(len(L),len(raw)//RB);L=L[:n];open(LED+'ledger.jsonl','w').writelines(json.dumps(o,ensure_ascii=False)+'\n' for o in L);open(fx,'r+b').truncate(n*RB);X=[x for x in np.frombuffer(raw[:n*RB],'f2').reshape(n,nA+nB)];M=Mind();[M.add(o) for o in L if not o['flip']];i=max([o['id'] for o in L],default=-1)+1;say(f'始め 研究 {n} 件の続きから。きっかけ {len(OT)} 場面 {len(OF)}');P={};Q=ProcessPoolExecutor(nw,mp.get_context('fork'));end=n+cap
+    n=min(len(L),len(raw)//RB);L=L[:n];open(LED+'ledger.jsonl','w').writelines(json.dumps(o,ensure_ascii=False)+'\n' for o in L);open(fx,'r+b').truncate(n*RB);X=[x for x in np.frombuffer(raw[:n*RB],'f2').reshape(n,nA+nB)];M=Mind();N=Seen();[(N.add(o,x),M.add(o)) for o,x in zip(L,X) if not o['flip']];i=max([o['id'] for o in L],default=-1)+1;say(f'始め 研究 {n} 件の続きから。きっかけ {len(OT)} 場面 {len(OF)}');P={};Q=ProcessPoolExecutor(nw,mp.get_context('fork'));end=n+cap
     while len(L)<end:
         while len(P)<nw:
             r=np.random.default_rng([149,i]);u=r.random();how='null' if u<.1 else 'random' if u<.37 or len(L)<60 else 'learn';c=M.choose(r) if how=='learn' else rand(r);P[Q.submit(study,(i,c,int(r.integers(2**31)),int(r.integers(1,2**30)) if how=='null' else 0))]=how;i+=1
@@ -122,6 +134,7 @@ def main():
             how=P.pop(f);o,x,k=f.result();o['how']=how
             if o['r']>0 and len(k)==2 and not o['flip']: json.dump(k,open(f'{LED}forms/{o["id"]}.json','w'))
             elif not o['flip'] and len(k)<2: o['r']=min(o['r'],0.);x=x*0
+            if not o['flip']: N.add(o,x)
             open(fx,'ab').write(x.tobytes());open(LED+'ledger.jsonl','a').write(json.dumps(o,ensure_ascii=False)+'\n');L.append(o);X.append(x)
             if not o['flip']: M.add(o)
             if len(L)%(50 if len(L)<1000 else 250)==0: reflect(L,np.array(X),nA,M,say)
