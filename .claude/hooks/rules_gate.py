@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """ルール・指摘・知見の参照と記録を義務付けるフック。仕様は docs/work/rules.md の R13。
 
-SessionStart     既読状態を消し、指摘と知見の一覧と、読み直す資料(R48)を提示する(開始・再開・圧縮後)
+SessionStart     既読を消し、指摘と知見の一覧と、読み直す資料(R48)を提示する(開始・再開・圧縮後)。
+                 読んでいる途中か、読み終えて作業を始める前の圧縮では、既読を残して読み残しから続ける
 UserPromptSubmit 依頼ごとに着手記録を求める状態へ戻す
 PostToolUse      Read で実際に読んだ行を記録する
 PreToolUse       全文既読と着手記録がそろうまで、作業系ツールを拒否する
@@ -65,7 +66,7 @@ def materials():
 
 
 def assign(turn):
-    """今回読む資料: 「毎回」は全部。「順番」は約3.6万字ずつの組を、読み直しのたびに1つ進める。"""
+    """今回読む資料: 「毎回」は全部。「順番」は約3.6万字ずつの組を、読み終えて作業した後の読み直しのたびに1つ進める。"""
     ms, rest, n = materials(), [[]], 0
     for m in ms:
         if m["when"] == "順番":
@@ -266,15 +267,18 @@ def main():
 
     if ev == "SessionStart":
         st = load(sid)
-        st["read"], st["total"] = {}, {}
-        # 前回の割り当てを読み終えた時だけ次へ進める(読み残しを飛ばさない)
-        if st.get("mat") and not unread_mat(st):
-            st["turn"] = st.get("turn", 0) + 1
-        st["mat"], st["matread"] = assign(st.get("turn", 0)), {}
+        if not (d.get("source") == "compact" and st.get("passed") is False and "mat" in st):
+            st["read"], st["total"] = {}, {}
+            if not st.get("mat"):
+                st["mat"], st["matread"] = assign(st.get("turn", 0)), {}
+            elif not unread_mat(st):   # 前回の割り当てを読み終えた時だけ次へ進める。読み残しは飛ばさず、読んだ行も残す
+                st["turn"] = st.get("turn", 0) + 1
+                st["mat"], st["matread"] = assign(st["turn"]), {}
+        st["passed"] = False   # 次に作業系ツールを許可した時に True になる
         save(sid, st)
-        emit(ev, additionalContext="【作業ルール】作業の前に docs/work の " + "、".join(REQUIRED) +
-             " を Read で全文読み、docs/work/task_log.md の先頭に着手記録を書くこと。そろうまで作業系ツールは拒否される。" +
-             (f"\n【渡された資料(R48)】次の原文も Read で全文読む(docs/materials/): {'、'.join(st['mat'])}" if st["mat"] else "") +
+        docs, mats = [os.path.basename(p) for p in unread(st)], unread_mat(st)
+        emit(ev, additionalContext="【作業ルール】作業の前に" + (" docs/work の " + "、".join(docs) + " を Read で全文読み、" if docs else "(必読5ファイルは読み終えていて、作業はまだ始めていない)") + "docs/work/task_log.md の先頭に着手記録を書くこと。そろうまで作業系ツールは拒否される。" +
+             (f"\n【渡された資料(R48)】次の原文も Read で全文読む(docs/materials/): {'、'.join(mats)}" if mats else "") +
              (f"\n【原文が見つからない資料】{'、'.join(missing(st))} は読めない。要約で代用せず、利用者に再送を頼む。" if missing(st) else "") + "\n登録済みの指摘(F)と知見(W):\n" + index())
     elif ev == "SubagentStart":
         emit(ev, additionalContext="このリポジトリの規則: docs/work/rules.md を Read で読んで従う。推測で答えず、確認していないことは未確認と書く。関係する指摘(F)と知見(W)は docs/work の findings.md と wiki.md を読む。\n" + index())
@@ -313,8 +317,8 @@ def main():
         bad = [f"未読: {p}(Read で全文を読む)" for p in unread(st)] + [f"未読の資料: docs/materials/{f}(Read で全文を読む。R48)" for f in unread_mat(st)] + log_problems(st)
         if bad:
             emit(ev, permissionDecision="deny", permissionDecisionReason="作業ルール R07/R13 により停止。\n- " + "\n- ".join(bad))
-        elif not st["worked"]:
-            st["worked"] = True
+        elif not (st["worked"] and st.get("passed")):
+            st["worked"] = st["passed"] = True
             save(sid, st)
     elif ev == "Stop" and not sub:
         st = load(sid)
