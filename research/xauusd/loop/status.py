@@ -6,6 +6,9 @@ def show():
     L=sum(1 for _ in open(W+'ledger.jsonl')) if os.path.exists(W+'ledger.jsonl') else 0;print('研究',L,'最後の記録から(分)',round(age(),1),'★' if os.path.exists(W+'STAR.json') else '')
     if os.path.exists(W+'lessons.jsonl'):
         for x in open(W+'lessons.jsonl').readlines()[-3:]: print(x.strip())
+    n={json.loads(x)['id'] for x in open(H+'/ideas.jsonl') if x.strip()} if os.path.exists(H+'/ideas.jsonl') else set()
+    d={json.loads(x).get('idea') for x in open(W+'ledger.jsonl') if '"how": "idea"' in x} if L else set()
+    print('Claude の案',len(n),'未測定',len(n-d),'' if n-d else '→ 教訓と前の案の結果を読み、次の案を ideas.jsonl に足す(README の変更3)')
 def save():
     os.makedirs(S,exist_ok=True)
     with open(W+'ledger.jsonl','rb') as a,gzip.open(S+'ledger.jsonl.gz','wb') as b: shutil.copyfileobj(a,b)   # 種と探し方があるので、同じ結果を作り直せる

@@ -31,11 +31,20 @@ def child(r,c,g):
     else: g[k]=f[k]
     return g
 hkey=lambda g:json.dumps([g['t'],g['t2'] if g['k2'] else -1,g['k2'],g['c'],g['s'],g['e']])
+# ---- Claude が書いた案(ideas.jsonl)。教訓を読んで書いた種から登る。中身は README.md の「探し方の変更3」
+def ideas():
+    """1行に1案: id、なぜ(why)、元にしたもの(親)、種(きっかけの名前・上下・売買・場面・先の出来事・終わり方)"""
+    t={n:i for i,(n,_) in enumerate(J['T'])};f={n:i for i,(n,_) in enumerate(J['F'])};o={}
+    for a in jl(H+'/ideas.jsonl'):
+        g=[dict(t=2*t[x['きっかけ']]+(x['上下']=='下'),t2=2*t[x['先'][0]]+(x['先'][1]=='下') if x.get('先') else 0,k2=x['先'][2] if x.get('先') else 0,c=sorted(f[n] for n in x['場面']),s={'買い':1,'売り':-1}[x['売買']],e=x['終わり方']) for x in a['種']]
+        k={x['売買'] for x in a['種']};o[a['id']]=(g,dict(系統=J['T'][g[0]['t']//2][1],場面の数=3,場面の種類='混ぜる',先の出来事=1,終わり方='混ぜる',向き=k.pop() if len(k)==1 else '両方',試す数=1500,残す数=5))
+    return o
 # ---- 1回の研究: 片側で登り、もう片側で測る
-def climb(S,c,r):
+def climb(S,c,r,seeds=()):
     seen=set();pop=[];n=dup=few=0;NG=c['試す数'];first=max(NG//4,150);miss=sim=0
+    todo=[json.loads(json.dumps(g)) for g in seeds]
     while n<NG and miss<5000 and sim<3*NG:
-        g=fresh(r,c) if len(pop)<20 or n<first or r.random()<1/6 else child(r,c,pop[int(r.integers(min(100,len(pop))))][1]);h=hkey(g)
+        g=(todo.pop() if todo else child(r,c,pop[int(r.integers(min(100,len(pop))))][1] if pop and r.random()<5/6 else seeds[int(r.integers(len(seeds)))])) if seeds else fresh(r,c) if len(pop)<20 or n<first or r.random()<1/6 else child(r,c,pop[int(r.integers(min(100,len(pop))))][1]);h=hkey(g)
         if h in seen: dup+=1;miss+=1;continue
         seen.add(h);u=S.spots(g)
         if np.bincount(S.b[u],minlength=S.nb).min()<30: few+=1;miss+=1;continue   # 合図の数だけを先に数える(計算の前に落とす)
@@ -55,10 +64,10 @@ def combine(S,F,sd,m=None):
     for g,s in zip(F,sd): S.run(g,True);w+=S.w_/s
     w/=max(len(F),1);m=engine.BAND*float(np.abs(w*S.N).mean()) if m is None else m;return engine.band(w,S.N,S.st,S.b,m),m
 def study(a):
-    i,c,seed,flip=a;t0=time.time();r=np.random.default_rng(seed);o=dict(id=i,ver=3,seed=seed,cfg=c,flip=flip,d=[]);X=[];keep=[]
+    i,c,seed,flip,seeds=a;t0=time.time();r=np.random.default_rng(seed);o=dict(id=i,ver=3,seed=seed,cfg=c,flip=flip,d=[]);X=[];keep=[]
     for S,f in((A,flip),(B,flip and flip+1)): S.world(f)
     for d,(S,Z) in enumerate(((A,B),(B,A))):
-        K,q=climb(S,c,r)
+        K,q=climb(S,c,r,seeds)
         if not K: X.append(np.zeros(int(Z.wk.sum()),'f2'));o['d'].append(None);continue
         F=[g for _,g in K];sd=[float(S.run(g)[0][S.wk].std()) for g in F];w,m=combine(S,F,sd);y=S.net(w);be=S.beta(y);s=[float(S.c[S.wk].std()),float(y[S.wk].std())]
         u,_=combine(Z,F,sd,m);yz=Z.net(u);rz=Z.resid(yz,be);lt=None
@@ -115,7 +124,7 @@ def book(ids):
         bk.update(beta=S.beta(y).tolist(),sd=s);last=bk
     bk=dict(members=full,m=0.);w=gate.position(B,bk);bk['m']=engine.BAND*float(np.abs(w*B.N).mean());y=B.net(engine.band(w,B.N,B.st,B.b,bk['m']));bk.update(beta=B.beta(y).tolist(),sd=[float(B.c[B.wk].std()),float(y[B.wk].std())],key=sorted(ids));return [round(x,3) for x in g],bk
 def reflect(L,X,nA,M,say):
-    R=[i for i,o in enumerate(L) if not o['flip']];m,C=M.post();e=sorted(((m[0]+m[IX[a]],a,M.n[IX[a]]) for a in KEY if M.n[IX[a]]>=5),key=lambda z:-z[0]);f=lambda z:f'{z[1][0]}={z[1][1]}({z[0]:+.2f}, {z[2]}回)';av=lambda k:(lambda v:round(float(np.mean(v)),3) if v else None)([o['r'] for o in L if o['how']==k]);t=dict(t=int(time.time()),n=len(L),tried=sum(x['n'] for o in L for x in o['d'] if x),avg=dict(学んだ配分=av('learn'),無作為の配分=av('random'),力のない世界=av('null')),良い=[f(z) for z in e[:5]],悪い=[f(z) for z in e[-5:]])
+    R=[i for i,o in enumerate(L) if not o['flip']];m,C=M.post();e=sorted(((m[0]+m[IX[a]],a,M.n[IX[a]]) for a in KEY if M.n[IX[a]]>=5),key=lambda z:-z[0]);f=lambda z:f'{z[1][0]}={z[1][1]}({z[0]:+.2f}, {z[2]}回)';av=lambda k:(lambda v:round(float(np.mean(v)),3) if v else None)([o['r'] for o in L if o['how']==k]);t=dict(t=int(time.time()),n=len(L),tried=sum(x['n'] for o in L for x in o['d'] if x),avg=dict(学んだ配分=av('learn'),無作為の配分=av('random'),力のない世界=av('null'),Claudeの案=av('idea')),良い=[f(z) for z in e[:5]],悪い=[f(z) for z in e[-5:]])
     p,a,pos,line=bookline(X[R],[L[i]['cfg']['系統'] for i in R],nA);ids=[L[R[i]]['id'] for i in p];t['組']=dict(研究=ids,値=round(a,2),位置=round(pos,1),線=round(line,2))
     if pos>=95 and len(ids)>=4:
         g,bk=book(ids);t['組']['足した差']=g;done=jl(LED+'sent.jsonl');new=all(len(set(ids)&set(s['ids']))<len(ids)/2 for s in done)
@@ -127,19 +136,26 @@ def reflect(L,X,nA,M,say):
 def main():
     nw=int(sys.argv[1]) if len(sys.argv)>1 else 3;cap=int(sys.argv[2]) if len(sys.argv)>2 else 10**9;os.makedirs(LED+'forms',exist_ok=True);lk=open(LED+'lock','w');fcntl.flock(lk,fcntl.LOCK_EX|fcntl.LOCK_NB);engine.lock();setup();say=lambda s:print(time.strftime('%m-%d %H:%M'),s,flush=True)
     nA,nB=int(A.wk.sum()),int(B.wk.sum());RB=(nA+nB)*2;L=jl(LED+'ledger.jsonl');fx=LED+'daily.f2';open(fx,'ab').close();raw=open(fx,'rb').read()
-    n=min(len(L),len(raw)//RB);L=L[:n];open(LED+'ledger.jsonl','w').writelines(json.dumps(o,ensure_ascii=False)+'\n' for o in L);open(fx,'r+b').truncate(n*RB);X=[x for x in np.frombuffer(raw[:n*RB],'f2').reshape(n,nA+nB)];M=Mind();N=Seen();[(N.add(o,x),M.add(o)) for o,x in zip(L,X) if not o['flip']];M.rec.extend(o['cfg']['系統'] for o in L if o['how']=='learn');i=max([o['id'] for o in L],default=-1)+1;say(f'始め 研究 {n} 件の続きから。きっかけ {len(OT)} 場面 {len(OF)}');P={};Q=ProcessPoolExecutor(nw,mp.get_context('fork'));end=n+cap
+    n=min(len(L),len(raw)//RB);L=L[:n];open(LED+'ledger.jsonl','w').writelines(json.dumps(o,ensure_ascii=False)+'\n' for o in L);open(fx,'r+b').truncate(n*RB);X=[x for x in np.frombuffer(raw[:n*RB],'f2').reshape(n,nA+nB)];M=Mind();N=Seen();[(N.add(o,x),M.add(o)) for o,x in zip(L,X) if not o['flip'] and o['how']!='idea'];M.rec.extend(o['cfg']['系統'] for o in L if o['how']=='learn');i=max([o['id'] for o in L],default=-1)+1;say(f'始め 研究 {n} 件の続きから。きっかけ {len(OT)} 場面 {len(OF)}');P={};busy=set();name={};Q=ProcessPoolExecutor(nw,mp.get_context('fork'));end=n+cap
     while len(L)<end:
         while len(P)<nw:
-            r=np.random.default_rng([149,i]);u=r.random();rare=[f for f in FF if M.n[IX[('場面の種類',f)]]<40];how='null' if u<.1 else 'random' if u<.37 or len(L)<60 else 'new' if u<.6 and rare else 'learn';c=M.choose(r) if how=='learn' else rand(r);how=='learn' and M.rec.append(c['系統'])
+            r=np.random.default_rng([149,i]);u=r.random();rare=[f for f in FF if M.n[IX[('場面の種類',f)]]<40];how='null' if u<.1 else 'random' if u<.37 or len(L)<60 else 'new' if u<.6 and rare else 'learn';c=M.choose(r) if how=='learn' else rand(r);
             if how=='new': c['場面の種類']=rare[int(r.integers(len(rare)))];c['場面の数']=max(1,c['場面の数'])   # 測った数の少ない場面の分類へ回す(176巡目)
-            P[Q.submit(study,(i,c,int(r.integers(2**31)),int(r.integers(1,2**30)) if how=='null' else 0))]=how;i+=1
+            if how=='learn' and i%3: M.rec.append(c['系統'])
+            new=None
+            if i%3==0:   # 3件に1件まで、まだ測っていない Claude の案を先に測る(186巡目)
+                I=ideas();done={o.get('idea') for o in L}|busy;new=next((k for k in I if k not in done),None)
+            if how=='learn' and not i%3 and not new: M.rec.append(c['系統'])
+            if new: how,c=('idea',I[new][1]);busy.add(new);name[i]=new
+            P[Q.submit(study,(i,c,int(r.integers(2**31)),int(r.integers(1,2**30)) if how=='null' else 0,I[new][0] if new else ()))]=how;i+=1
         for f in wait(P,return_when=FIRST_COMPLETED).done:
             how=P.pop(f);o,x,k=f.result();o['how']=how
+            if how=='idea': o['idea']=name.pop(o['id'])
             if o['r']>0 and len(k)==2 and not o['flip']: json.dump(k,open(f'{LED}forms/{o["id"]}.json','w'))
             elif not o['flip'] and len(k)<2: o['r']=min(o['r'],0.);x=x*0
-            if not o['flip']: N.add(o,x)
+            if not o['flip'] and how!='idea': N.add(o,x)
             open(fx,'ab').write(x.tobytes());open(LED+'ledger.jsonl','a').write(json.dumps(o,ensure_ascii=False)+'\n');L.append(o);X.append(x)
-            if not o['flip']: M.add(o)
+            if not o['flip'] and how!='idea': M.add(o)   # 探し方の学習には混ぜない
             if len(L)%(50 if len(L)<1000 else 250)==0: reflect(L,np.array(X),nA,M,say)
             if os.path.exists(LED+'STAR.json') and not os.path.exists(LED+'STAR_SEEN'): say('★ 関門3まで通った組がある');open(LED+'STAR_SEEN','w').close()
 if __name__=='__main__': main()

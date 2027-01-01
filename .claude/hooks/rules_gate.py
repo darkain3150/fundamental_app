@@ -155,7 +155,46 @@ def log_problems(st):
         bad.append("存在しない番号を引用している: " + ", ".join(sorted(cited - known_ids())))
     if why_files() and not (cites_why(e, USE) or field(e, USE).startswith("該当なし")):
         bad.append(f"最新の着手記録に「{USE}」がない(R33。research/xauusd/why/ の逆算文書を挙げ、どの理由に当てる検証かを書く。検証でない作業は「該当なし」と理由)")
-    return bad
+    return bad + article_problems(e)
+
+
+ROUNDS = os.path.join(ROOT, "research/xauusd/ROUNDS.md")   # 巡ごとの系統と、数値だけの変更か(記事 M03 の決まりを数える。F022)
+ARTICLE = "記事の点検"
+
+
+def rounds():
+    return [[x.strip() for x in l.strip("| \n").split("|")] for l in text(ROUNDS).splitlines() if re.match(r"\| \d+ \|", l)]
+
+
+def article_problems(e):
+    """記事の決まり: 同じ系統は3回まで、数値だけの変更は2割まで、測る前の問いに答える(M03・M04)。"""
+    if not text(ROUNDS):
+        return []
+    v = field(e, ARTICLE)
+    if re.match(r"該当なし.{3,}", v):
+        return []
+    fam, num = re.search(r"系統=([^/\n]+)", v), re.search(r"数値だけ=(はい|いいえ)", v)
+    if not (fam and num and re.search(r"問い=\S", v)):
+        return [f"最新の着手記録に「{ARTICLE}」がない(書式: 系統=◯◯/数値だけ=はい・いいえ/問い=測る前の問いと答え。検証でない作業は「該当なし」と理由。F022)"]
+    r, out = rounds(), []
+    if len(r) >= 3 and all(x[1] == fam.group(1).strip() for x in r[-3:]) and "利用者の依頼" not in v:
+        out.append(f"「{fam.group(1).strip()}」が3回続いている。別の系統にする(ROUNDS.md、M03)")
+    if num.group(1) == "はい" and sum(x[2] == "はい" for x in r[-9:]) >= 2:
+        out.append("数値だけの変更が直近10巡の2割を超える。新しい考え方にする(ROUNDS.md、M03)")
+    return out
+
+
+def unfixed():
+    """187巡目から: 決めごとと結果が同じコミットに入った巡と、一覧にない巡。"""
+    f, out = "research/xauusd/TICK_RESULTS.md", []
+    done = {int(n) for n in re.findall(r"^#+ (\d+)巡目の結果", text(os.path.join(ROOT, f)), re.M) if int(n) >= 187}
+    for n in sorted(done)[-3:]:
+        first = [git("log", "--reverse", "--format=%H", "-G", p, "--", f).stdout.split()[:1] for p in (f"^## {n}巡目", f"^##+ {n}巡目の結果")]
+        if first[0] and first[0] == first[1]:
+            out.append(f"{n}巡目: 決めごとと結果が同じコミットに入っている(決めごとは結果の前にコミットする)。取り消せないので、ROUNDS.md の「先に固定」に「確かめられない」と書く")
+        if not any(x[0] == str(n) for x in rounds()):
+            out.append(f"{n}巡目が ROUNDS.md にない")
+    return [x for x in out if not any(r[0] == x.split("巡目")[0] and r[3] == "確かめられない" for r in rounds())]
 
 
 USE, WHYNOT = "逆算した理由の使い方", "候補が出なかった理由"
@@ -360,6 +399,7 @@ def main():
             bad.append("docs/work か research/xauusd/why に未コミットの記録がある")
         if unregistered():
             bad.append("渡された資料が台帳にない(.claude/hooks/materials.py で登録する。R48): " + "、".join(unregistered()[:5]))
+        bad += unfixed()
         up = git("rev-list", "--count", "@{u}..HEAD")
         if up.returncode or up.stdout.strip() != "0":
             bad.append("未プッシュのコミットがある、または追跡先ブランチがない")
