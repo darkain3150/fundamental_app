@@ -37,10 +37,9 @@ def climb(S,c,r):
     while n<NG and miss<5000 and sim<3*NG:
         g=fresh(r,c) if len(pop)<20 or n<first or r.random()<1/6 else child(r,c,pop[int(r.integers(min(100,len(pop))))][1]);h=hkey(g)
         if h in seen: dup+=1;miss+=1;continue
-        seen.add(h);u=S.T[g['t']]
-        for j in g['c']: u=u&S.F[j]
+        seen.add(h);u=S.spots(g)
         if np.bincount(S.b[u],minlength=S.nb).min()<30: few+=1;miss+=1;continue   # 合図の数だけを先に数える(計算の前に落とす)
-        y,k=S.run(g);sim+=1
+        y,k=S.run(g,ix=u);sim+=1
         if k.min()<30: few+=1;miss+=1;continue
         miss=0;n+=1
         y=S.resid(y,S.beta(y));v=float(S.parts(y).min())-.05*(len(g['c'])+(g['k2']>0));pop.append((v,g,y[S.wk].astype('f4')))
@@ -103,7 +102,7 @@ def book(ids):
         bk.update(beta=S.beta(y).tolist(),sd=s);last=bk
     bk=dict(members=full,m=0.);w=gate.position(B,bk);bk['m']=engine.BAND*float(np.abs(w*B.N).mean());y=B.net(engine.band(w,B.N,B.st,B.b,bk['m']));bk.update(beta=B.beta(y).tolist(),sd=[float(B.c[B.wk].std()),float(y[B.wk].std())],key=sorted(ids));return [round(x,3) for x in g],bk
 def reflect(L,X,nA,M,say):
-    R=[i for i,o in enumerate(L) if not o['flip']];m,C=M.post();e=sorted(((m[0]+m[IX[a]],a,M.n[IX[a]]) for a in KEY if M.n[IX[a]]>=5),key=lambda z:-z[0]);f=lambda z:f'{z[1][0]}={z[1][1]}({z[0]:+.2f}, {z[2]}回)';av=lambda k:round(float(np.mean([L[i]['r'] for i in range(len(L)) if L[i]['how']==k] or [0])),3);t=dict(t=int(time.time()),n=len(L),tried=sum(x['n'] for o in L for x in o['d'] if x),avg=dict(学んだ配分=av('learn'),無作為の配分=av('random'),力のない世界=av('null')),良い=[f(z) for z in e[:5]],悪い=[f(z) for z in e[-5:]])
+    R=[i for i,o in enumerate(L) if not o['flip']];m,C=M.post();e=sorted(((m[0]+m[IX[a]],a,M.n[IX[a]]) for a in KEY if M.n[IX[a]]>=5),key=lambda z:-z[0]);f=lambda z:f'{z[1][0]}={z[1][1]}({z[0]:+.2f}, {z[2]}回)';av=lambda k:(lambda v:round(float(np.mean(v)),3) if v else None)([o['r'] for o in L if o['how']==k]);t=dict(t=int(time.time()),n=len(L),tried=sum(x['n'] for o in L for x in o['d'] if x),avg=dict(学んだ配分=av('learn'),無作為の配分=av('random'),力のない世界=av('null')),良い=[f(z) for z in e[:5]],悪い=[f(z) for z in e[-5:]])
     p,a,pos,line=bookline(X[R],[L[i]['cfg']['系統'] for i in R],nA);ids=[L[R[i]]['id'] for i in p];t['組']=dict(研究=ids,値=round(a,2),位置=round(pos,1),線=round(line,2))
     if pos>=95 and len(ids)>=4:
         g,bk=book(ids);t['組']['足した差']=g;done=jl(LED+'sent.jsonl');new=all(len(set(ids)&set(s['ids']))<len(ids)/2 for s in done)
@@ -111,7 +110,7 @@ def reflect(L,X,nA,M,say):
             k=gate.confirm(bk);star=bool(k and gate.sealed(bk));open(LED+'sent.jsonl','a').write(json.dumps(dict(ids=ids,g=g,star=star))+'\n')   # 関門2の合否は書かない
             if star: json.dump(bk,open(LED+'STAR.json','w'))
     if all(M.n[IX[('系統',s)]]>=30 and m[0]+m[IX[('系統',s)]]+2*(C[0,0]+C[IX[('系統',s)],IX[('系統',s)]]+2*C[0,IX[('系統',s)]])**.5<.2 for s in LV['系統'] if len(TF[s])): t['印']='新しい考え方が要る'
-    top=e[0];low=e[-1];t['教訓']=f'{f(top)} を増やし、{f(low)} を減らす。学んだ配分は無作為より {t["avg"]["学んだ配分"]-t["avg"]["無作為の配分"]:+.3f}';open(LED+'lessons.jsonl','a').write(json.dumps(t,ensure_ascii=False)+'\n');say(json.dumps(t,ensure_ascii=False))
+    top,low=(e[0],e[-1]) if e else ((0,KEY[0],0),)*2;t['教訓']=f'{f(top)} を増やし、{f(low)} を減らす。'+('' if t["avg"]["学んだ配分"] is None else f'学んだ配分は無作為より {t["avg"]["学んだ配分"]-t["avg"]["無作為の配分"]:+.3f}');open(LED+'lessons.jsonl','a').write(json.dumps(t,ensure_ascii=False)+'\n');say(json.dumps(t,ensure_ascii=False))
 def main():
     nw=int(sys.argv[1]) if len(sys.argv)>1 else 3;cap=int(sys.argv[2]) if len(sys.argv)>2 else 10**9;os.makedirs(LED+'forms',exist_ok=True);lk=open(LED+'lock','w');fcntl.flock(lk,fcntl.LOCK_EX|fcntl.LOCK_NB);engine.lock();setup();say=lambda s:print(time.strftime('%m-%d %H:%M'),s,flush=True)
     nA,nB=int(A.wk.sum()),int(B.wk.sum());RB=(nA+nB)*2;L=jl(LED+'ledger.jsonl');fx=LED+'daily.f2';open(fx,'ab').close();raw=open(fx,'rb').read()
@@ -125,6 +124,6 @@ def main():
             elif not o['flip'] and len(k)<2: o['r']=min(o['r'],0.);x=x*0
             open(fx,'ab').write(x.tobytes());open(LED+'ledger.jsonl','a').write(json.dumps(o,ensure_ascii=False)+'\n');L.append(o);X.append(x)
             if not o['flip']: M.add(o)
-            if len(L)%50==0: reflect(L,np.array(X),nA,M,say)
+            if len(L)%(50 if len(L)<1000 else 250)==0: reflect(L,np.array(X),nA,M,say)
             if os.path.exists(LED+'STAR.json') and not os.path.exists(LED+'STAR_SEEN'): say('★ 関門3まで通った組がある');open(LED+'STAR_SEEN','w').close()
 if __name__=='__main__': main()

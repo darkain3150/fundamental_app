@@ -13,7 +13,7 @@ for S in(A,B):
         if g['k2']:
             i=np.arange(len(sg));l=np.r_[-10**9,np.maximum.accumulate(np.where(S.T[g['t2']],i,-10**9))[:-1]];s0=np.r_[0,np.maximum.accumulate(np.where(np.r_[False,S.b[1:]!=S.b[:-1]],i,0))[1:]];sg&=(i-l<=g['k2'])&(l>=s0)
         z=lexrun4.walk2(sg,q,float(g['s']),e[1],*map(float,e[2:6]),S.x,S.N,S.st,S.b,w);a=np.zeros(S.nd);b=np.zeros(S.nd);cells.parts(w,S.dO,S.fin,S.N,np.zeros(len(w),bool),S.b,np.zeros(3),S.di,engine.COST,a,b);bad+=int(not np.allclose(a-b,y,atol=1e-9)) ;bad+=int(z[0]!=n.sum());k+=1
-        m=len(w)//2;S2=engine.Side.__new__(engine.Side);S2.__dict__.update(S.__dict__);S2.w_=np.zeros(m);[setattr(S2,v,getattr(S,v)[:m]) for v in('x','N','st','b','dO','fin','di','off','on')];S2.T=S.T[:,:m];S2.F=S.F[:,:m];S2.Q=S.Q[:,:m]
+        m=len(w)//2;S2=engine.Side.__new__(engine.Side);S2.__dict__.update(S.__dict__);S2.w_=np.zeros(m);[setattr(S2,v,getattr(S,v)[:m]) for v in('x','N','st','b','dO','fin','di','off','on','live')];S2.T=S.T[:,:m];S2.F=S.F[:,:m];S2.Q=S.Q[:,:m];S2.TI=[v[v<m] for v in S.TI]
         if k%10==0: S2.run(g,True);cut+=int((S2.w_!=p[:m]).any())
 print('元の計算との食い違い',bad,'/',k,'途中で切ると変わる',cut,'秒',round(time.time()-t,1))
 u=time.time();c=loop.rand(r);[A.run(loop.fresh(r,c)) for _ in range(500)];print('1本の秒(A)',round((time.time()-u)/500,5))
