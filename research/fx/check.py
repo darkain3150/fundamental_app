@@ -12,7 +12,7 @@ def look(side):
     """データを途中の時刻で切ったBoxを作り、そこまでの持ち高が元と同じかを見る"""
     import ideas;B=fx.Box(side);P={k:f(B) for k,f in ideas.ALL.items()};raw,fred=fx.raw,fx.fred;n=len(B.ms);rng=np.random.default_rng(1);tot=0
     for cut in B.ms[np.sort(rng.integers(n//5,n-10,3))]:
-        fx.raw=lambda c,y:(lambda t,b,a:(t[t<cut//60000],b[t<cut//60000],a[t<cut//60000]))(*raw(c,y));fx.fred=lambda s,l:(lambda t,v:(t[t<=cut],v[t<=cut]))(*fred(s,l));C=fx.Box(side);m=(B.ms<=cut)&(B.ms>cut-40*86400000)
+        fx.raw=lambda c,y:(lambda t,b,a:(t[t<cut//60000],b[t<cut//60000],a[t<cut//60000]))(*raw(c,y));fx.fred=lambda s,l:(lambda t,v:(t[t<=cut],v[t<=cut]))(*fred(s,l));C=fx.Box(side);m=(B.ms<cut)&(B.ms>cut-40*86400000)
         for k,f in ideas.ALL.items():
             q=f(C);d=int((np.abs(np.nan_to_num(P[k][m])-np.nan_to_num(q[m]))>1e-9).any(1).sum());tot+=d
             if d: print('食い違い',k,pd.to_datetime(int(cut),unit='ms'),d,'/',int(m.sum()))
