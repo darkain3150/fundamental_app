@@ -1,0 +1,26 @@
+"""77巡目の組を、ティック1件ごとの口座(rb_acct.py)で動かし、要件の報告項目を出す。大きさは77巡目の表で決めた揺れ20%・下限0(ほかは並べるだけ)"""
+import sys,numpy as np,pandas as pd,r65,r76,rb_acct as R_,rb_sig as g
+from r64 import pnl
+from r72 import light
+A0,A2='2015-04-01','2021-07-01';SIG=g.R+'r77_sig.npz'
+if len(sys.argv)<2:
+    dff,A,t1,_=r65.picks();del A;D={k:light(k) for k in('old','now')}
+    for d in D.values(): d['j']=np.flatnonzero(np.r_[(d['ms'][1:]//1800000)!=(d['ms'][:-1]//1800000),False])
+    U={k:r65.clock(k,t1) for k in D};V={k:r76.series(D[k],(0.,.5,1)) for k in D};sd=lambda w:pnl(D['old'],w,dff,A0,A2,.0053,True).std();c=(1/sd(U['old']),1/sd(V['old']));z={k:c[0]*U[k]+c[1]*V[k] for k in D};s=sd(z['old'])*252**.5;d=D['now'];np.savez(SIG,ms=d['ms'],w=z['now']/s,st=d['st'])
+cfg=[(v,r,0.,0.) for r in(0,1) for v in(16,18,20)];Z,T,cT,mins,S=R_.run(cfg,SIG);assert cT.max()<T.shape[1];np.savez(g.R+'r77_acct.npz',Z=Z,T=T[:,:cT.max()],cT=cT,mins=mins,cfg=np.array(cfg),S=S)
+def run1(x):
+    b=m=0
+    for v in x: b=b+1 if v else 0;m=max(m,b)
+    return m
+for k,c in enumerate(cfg):
+    z=Z[k];t=pd.DataFrame(T[k,:cT[k]],columns=['a','b','side','p','lot','why','mx']);t['y']=t.p*1e5;t['pip']=t.y/t.lot/150/10;t['h']=(t.b-t.a)/36e5   # 1lot・1pips(0.1$)=1,500円
+    done=sum(mins[k,i,1]-100 for i in range(int(z[0]+z[1])));rest=S[k,0]-100;op=S[k,16] if S[k,1]!=0 else 0
+    W=t[t.y>0];L=t[t.y<=0];mo=(pd.Timestamp('2026-12-01')-pd.Timestamp('2023-01-31')).days/30.4375;yr=mo/12
+    print('\n==揺れ',c[0],'実際の気配' if c[1] else '指定の費用','取引',len(t),'最初',pd.to_datetime(t.a.min(),unit='ms'),'最後',pd.to_datetime(t.b.max(),unit='ms'),'照合: 一覧+未決済',round(t.p.sum()+op,4),'口座',round(done+rest,4))
+    print('到達',int(z[0]),'年',round(z[0]/3.92,2),'失格',int(z[1]),'-7%',int(z[2]),'最悪日',round(z[3]*100,2),'最低',round(z[4]-100,2),'山谷',round(z[16]*100,2),'含み損',round(z[5],2),'10秒未満%',z[9]/max(z[7]+z[8],1)*100,'空き日',round(z[12]/864e5,1),'到達日',[str(pd.to_datetime(mins[k,i,0],unit='ms').date()) for i in range(int(z[0]+z[1]))])
+    print('月平均取引',round(len(t)/47,1),'勝率 全・買・売',[round((x.y>0).mean()*100,1) for x in(t,t[t.side>0],t[t.side<0])],'買売の数',(t.side>0).sum(),(t.side<0).sum(),'買売の損益',t.y[t.side>0].sum().round(),t.y[t.side<0].sum().round())
+    print('平均pips 勝・負',round(np.average(W.pip),1),round(np.average(L.pip),1),'ロット重み',round(np.average(W.pip,weights=W.lot),1),round(np.average(L.pip,weights=L.lot),1),'最大pips',round(W.pip.max(),1),round(L.pip.min(),1));print('平均円',round(W.y.mean()),round(L.y.mean()),'最大円',round(W.y.max()),round(L.y.min()),'合計',round(t.y.sum()))
+    d=t.groupby(pd.to_datetime(t.b,unit='ms').dt.normalize()).y.sum().reindex(pd.bdate_range('2023-01-31','2026-11-30')).fillna(0);o=pd.to_datetime(t.a,unit='ms').dt.date!=pd.to_datetime(t.b,unit='ms').dt.date
+    print('保有 平均・中央・最長h',round(t.h.mean(),1),round(t.h.median(),1),round(t.h.max(),1),'連勝・連敗',run1(t.y>0),run1(t.y<=0),'PF',round(W.y.sum()/-L.y.sum(),2),'シャープ(決済日の損益)',round(d.mean()/d.std()*252**.5,2),'日またぎ%',round(o.mean()*100,1),'またぎ損益',round(t.y[o].sum()),'日中',round(t.y[~o].sum()),'平均最大ロット',round(t.mx.mean(),2),t.mx.max(),'上位10件の割合',round(t.y.nlargest(10).sum()/t.y.sum(),2))
+    print('年ごと損益万円',(t.groupby(pd.to_datetime(t.b,unit='ms').dt.year).y.sum()/1e4).round().to_dict())
+print('終了')
