@@ -4,7 +4,7 @@ from concurrent.futures import ProcessPoolExecutor,wait,FIRST_COMPLETED
 H=os.path.dirname(os.path.abspath(__file__));sys.path[:0]=[H,H+'/../mine']
 import engine,gate
 from engine import W,Side
-J=json.load(open(H+'/../mine/lex_parts.json'));FT=sorted({f for _,f in J['T']});FF=sorted({f for _,f in J['F']})
+J=json.load(open(H+'/../mine/lex_parts.json'));ADD=json.load(open(H+'/added.json'));J['T']+=ADD['T'];J['F']+=ADD['F'];FT=sorted({f for _,f in J['T']});FF=sorted({f for _,f in J['F']})
 LV=dict(系統=FT+['混ぜる'],場面の数=[0,1,2,3],場面の種類=FF+['混ぜる'],先の出来事=[0,1],終わり方=['時間','追う損切り','損切りと利確','合図','混ぜる'],向き=['買い','売り','両方'],試す数=[300,1500,6000,20000],残す数=[1,5,20,60])
 KEY=[(k,v) for k in LV for v in LV[k]];IX={a:i+1 for i,a in enumerate(KEY)};LED=os.environ.get('LOOP_DIR',W)
 def setup(flip=None):
@@ -55,7 +55,7 @@ def combine(S,F,sd,m=None):
     for g,s in zip(F,sd): S.run(g,True);w+=S.w_/s
     w/=max(len(F),1);m=engine.BAND*float(np.abs(w*S.N).mean()) if m is None else m;return engine.band(w,S.N,S.st,S.b,m),m
 def study(a):
-    i,c,seed,flip=a;t0=time.time();r=np.random.default_rng(seed);o=dict(id=i,ver=2,seed=seed,cfg=c,flip=flip,d=[]);X=[];keep=[]
+    i,c,seed,flip=a;t0=time.time();r=np.random.default_rng(seed);o=dict(id=i,ver=3,seed=seed,cfg=c,flip=flip,d=[]);X=[];keep=[]
     for S,f in((A,flip),(B,flip and flip+1)): S.world(f)
     for d,(S,Z) in enumerate(((A,B),(B,A))):
         K,q=climb(S,c,r)
