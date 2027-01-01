@@ -69,11 +69,12 @@ def study(a):
 def row(c): v=np.zeros(len(KEY)+1);v[0]=1;v[[IX[(k,c[k])] for k in LV]]=1;return v
 class Mind:
     """研究の成績から、探し方の要素ごとの効き目を見込む(要素の足し算、ばらつき0.12、1回の誤差0.3)"""
-    def __init__(s): s.P=np.diag(np.r_[4.,np.full(len(KEY),1/.12**2)]);s.q=np.zeros(len(KEY)+1);s.n=np.zeros(len(KEY)+1,int)
+    def __init__(s): s.P=np.diag(np.r_[4.,np.full(len(KEY),1/.12**2)]);s.q=np.zeros(len(KEY)+1);s.n=np.zeros(len(KEY)+1,int);s.rec=collections.deque(maxlen=60)
     def add(s,o): v=row(o['cfg']);s.P+=np.outer(v,v)/.09;s.q+=v*o.get('新',o['r'])/.09;s.n+=v.astype(int)
     def post(s): C=np.linalg.inv(s.P);return C@s.q,C
     def choose(s,r):
-        m,C=s.post();w=r.multivariate_normal(m,C);bad={j for j in range(1,len(m)) if s.n[j]>=30 and KEY[j-1][0]=='系統' and m[0]+m[j]+2*(C[0,0]+C[j,j]+2*C[0,j])**.5<.2};L=[c for c in(rand(r) for _ in range(300)) if IX[('系統',c['系統'])] not in bad] or [rand(r)];return max(L,key=lambda c:row(c)@w)
+        full={f for f,k in collections.Counter(s.rec).items() if k>=15}   # 1つの系統は、学んだ配分の直近60件のうち15件まで(178巡目)
+        m,C=s.post();w=r.multivariate_normal(m,C);bad={j for j in range(1,len(m)) if s.n[j]>=30 and KEY[j-1][0]=='系統' and m[0]+m[j]+2*(C[0,0]+C[j,j]+2*C[0,j])**.5<.2};L=[c for c in(rand(r) for _ in range(300)) if IX[('系統',c['系統'])] not in bad and c['系統'] not in full] or [rand(r)];return max(L,key=lambda c:row(c)@w)
 class Seen:
     """前の研究と似た損益の繰り返しを、探し方の学習でだけ割り引く(175巡目)。記録の r・組・関門には使わない"""
     def __init__(s): s.Z=[];s.r=[]
@@ -126,10 +127,10 @@ def reflect(L,X,nA,M,say):
 def main():
     nw=int(sys.argv[1]) if len(sys.argv)>1 else 3;cap=int(sys.argv[2]) if len(sys.argv)>2 else 10**9;os.makedirs(LED+'forms',exist_ok=True);lk=open(LED+'lock','w');fcntl.flock(lk,fcntl.LOCK_EX|fcntl.LOCK_NB);engine.lock();setup();say=lambda s:print(time.strftime('%m-%d %H:%M'),s,flush=True)
     nA,nB=int(A.wk.sum()),int(B.wk.sum());RB=(nA+nB)*2;L=jl(LED+'ledger.jsonl');fx=LED+'daily.f2';open(fx,'ab').close();raw=open(fx,'rb').read()
-    n=min(len(L),len(raw)//RB);L=L[:n];open(LED+'ledger.jsonl','w').writelines(json.dumps(o,ensure_ascii=False)+'\n' for o in L);open(fx,'r+b').truncate(n*RB);X=[x for x in np.frombuffer(raw[:n*RB],'f2').reshape(n,nA+nB)];M=Mind();N=Seen();[(N.add(o,x),M.add(o)) for o,x in zip(L,X) if not o['flip']];i=max([o['id'] for o in L],default=-1)+1;say(f'始め 研究 {n} 件の続きから。きっかけ {len(OT)} 場面 {len(OF)}');P={};Q=ProcessPoolExecutor(nw,mp.get_context('fork'));end=n+cap
+    n=min(len(L),len(raw)//RB);L=L[:n];open(LED+'ledger.jsonl','w').writelines(json.dumps(o,ensure_ascii=False)+'\n' for o in L);open(fx,'r+b').truncate(n*RB);X=[x for x in np.frombuffer(raw[:n*RB],'f2').reshape(n,nA+nB)];M=Mind();N=Seen();[(N.add(o,x),M.add(o)) for o,x in zip(L,X) if not o['flip']];M.rec.extend(o['cfg']['系統'] for o in L if o['how']=='learn');i=max([o['id'] for o in L],default=-1)+1;say(f'始め 研究 {n} 件の続きから。きっかけ {len(OT)} 場面 {len(OF)}');P={};Q=ProcessPoolExecutor(nw,mp.get_context('fork'));end=n+cap
     while len(L)<end:
         while len(P)<nw:
-            r=np.random.default_rng([149,i]);u=r.random();rare=[f for f in FF if M.n[IX[('場面の種類',f)]]<40];how='null' if u<.1 else 'random' if u<.37 or len(L)<60 else 'new' if u<.6 and rare else 'learn';c=M.choose(r) if how=='learn' else rand(r)
+            r=np.random.default_rng([149,i]);u=r.random();rare=[f for f in FF if M.n[IX[('場面の種類',f)]]<40];how='null' if u<.1 else 'random' if u<.37 or len(L)<60 else 'new' if u<.6 and rare else 'learn';c=M.choose(r) if how=='learn' else rand(r);how=='learn' and M.rec.append(c['系統'])
             if how=='new': c['場面の種類']=rare[int(r.integers(len(rare)))];c['場面の数']=max(1,c['場面の数'])   # 測った数の少ない場面の分類へ回す(176巡目)
             P[Q.submit(study,(i,c,int(r.integers(2**31)),int(r.integers(1,2**30)) if how=='null' else 0))]=how;i+=1
         for f in wait(P,return_when=FIRST_COMPLETED).done:
