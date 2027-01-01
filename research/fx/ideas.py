@@ -9,7 +9,7 @@ def rank(v):
 def w8(x): return np.c_[np.zeros(len(x)),x]
 def A(B):
     o=[]
-    for c in ['USD']+fx.CUR: m,d=hm(B,TZ[c]);o.append(-((m>=480)&(m<1020)&(d<5)).astype(float))
+    for c in ['USD']+fx.CUR: m,d=hm(B,TZ[c]);o.append(-((m>=480)&(m<960)&(d<5)).astype(float))
     return np.stack(o[1:],1)-o[0][:,None]
 def B_(B): D=B.D;return B.daily(np.mean([np.sign((D-D.shift(k)).values) for k in(20,60,120,250)],0))
 @njit(cache=True)

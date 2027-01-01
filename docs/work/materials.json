@@ -18,7 +18,9 @@
   "when": "順番",
   "uploads": [
    "0984b96a",
-   "a3eb01bf", "5b3aea19", "2dd4d3d8"
+   "a3eb01bf",
+   "5b3aea19",
+   "2dd4d3d8"
   ],
   "title": "寝ている間に LLM が有望な売買ルールを探し続けるループを作った",
   "chars": 9092,
@@ -32,7 +34,9 @@
   "when": "順番",
   "uploads": [
    "9ddabed1",
-   "51e3db1a", "8bd7040e", "9a083bac"
+   "51e3db1a",
+   "8bd7040e",
+   "9a083bac"
   ],
   "title": "botの「監視」と「研究員」を Claude Code に任せている話",
   "chars": 2574,
@@ -58,7 +62,9 @@
   "id": "M05",
   "when": "順番",
   "uploads": [
-   "a83b93f2", "00ca7d13", "ca6d9a37"
+   "a83b93f2",
+   "00ca7d13",
+   "ca6d9a37"
   ],
   "title": "XAUUSD の半裁量モニターEA(Zenn)",
   "chars": 5150,
@@ -71,7 +77,9 @@
   "id": "M06",
   "when": "順番",
   "uploads": [
-   "a75256cf", "ff8afb7d", "29587beb"
+   "a75256cf",
+   "ff8afb7d",
+   "29587beb"
   ],
   "title": "面のエッジと点のエッジ",
   "chars": 3229,
@@ -199,6 +207,19 @@
    "M15-3.txt",
    "M15-4.txt",
    "M15-5.txt"
+  ]
+ },
+ {
+  "id": "M16",
+  "when": "順番",
+  "uploads": [
+   "貼り付け"
+  ],
+  "title": "機械学習による売買の解説まとめ(章別)",
+  "chars": 2094,
+  "sha256": "8889b3c5bf0ee2f9",
+  "files": [
+   "M16.txt"
   ]
  }
 ]
