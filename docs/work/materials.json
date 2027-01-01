@@ -221,5 +221,18 @@
   "files": [
    "M16.txt"
   ]
+ },
+ {
+  "id": "M17",
+  "when": "順番",
+  "uploads": [
+   "33520ec5"
+  ],
+  "title": "トレンドフィルター案(Pine Script、Student-t Adaptive Trend、QuantAlgo)",
+  "chars": 19054,
+  "sha256": "fbb33bcb8f2d3277",
+  "files": [
+   "M17.txt"
+  ]
  }
 ]
