@@ -66,6 +66,7 @@ log(E0+U+Z+"- 候補が出なかった理由: 重なり\n"); push(); check("逆�
 log(E0+U+Z+"- 候補が出なかった理由: 重なり(why/T900.md)\n"); push(); check("候補0で検証が動いていなければ差し戻す", "R34" in hook("Stop").get("reason","")); check("検証が動いていれば終了できる", not hook("Stop", background_tasks=[1]))
 F13="理由に当てた追加検証も終えましたが、基準を満たした候補はありません。"
 check("候補なしの一文を差し戻す(F013の実際の文)", stop(F13)); check("検証が動いていても候補なしの報告は差し戻す", stop(F13, background_tasks=[1])); check("結果に触れない短い返答は通す", not stop("ルール違反でした。", background_tasks=[1]))
+log(E0+U+"- 結果: d\n- 記録: W002\n- 会話で報告する理由: R46(作業の切り替わり)\n"); push(); check("途中経過でも候補なしの文は差し戻す(R49)", "R49" in hook("Stop", last_assistant_message="ループは動いています。候補はまだありません。", background_tasks=[1]).get("reason","")); check("動きだけの途中経過は通す(R49)", not hook("Stop", last_assistant_message="ループは動いています。候補2に足す形を探しています。", background_tasks=[1]))
 log(E0+U+"- 結果: 候補あり\n- 記録: W002\n"); push(); check("候補がある時は理由を求めない", not hook("Stop"))
 # ---- 渡された資料の読み直し(R48)
 MD=R+"/docs/materials"; os.makedirs(MD); os.makedirs(T+"/up"); X=lambda i,w,fs,u: {"id":i,"when":w,"uploads":[u],"title":i,"files":fs,"chars":30000*len(fs)}

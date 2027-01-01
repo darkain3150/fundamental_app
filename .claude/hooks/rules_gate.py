@@ -162,6 +162,7 @@ USE, WHYNOT = "逆算した理由の使い方", "候補が出なかった理由"
 NOCAND = re.compile(r"候補(?:は|が|:|:)?[^。\n]{0,12}?(?:0|0|なし|ない|無し|ありません|出な)")
 
 
+NOCAND49 = re.compile(r"(?:候補|基準を満た(?:した|す)[^。\n]{0,8})(?:は|が|も)?(?:まだ|1つも|ひとつも|現時点では|、)*(?:0件|0本|なし|ない|無し|いません|ありません|出て(?:い)?ません|見つかって(?:い)?ません)")
 RESULT = re.compile(r"(?:候補|基準を満た|合格)[^。\n]{0,20}?(?:0本|0件|なし|ない|無し|ありません|出ていません|出ません|いません)|シャープ|マイナス月|勝率|月平均|黒字|赤字")
 
 
@@ -324,6 +325,10 @@ def main():
         st = load(sid)
         quiet = d.get("stop_hook_active") or d.get("background_tasks")
         why = field(entry(), "会話で報告する理由")
+        # 途中経過(R46)の中でも「候補なし」とは書かない(R49)。質問への回答や誤りの訂正は除く
+        if st.get("worked") and not d.get("stop_hook_active") and why.startswith("R46") and NOCAND49.search(plain(d)):
+            print(json.dumps({"decision": "block", "reason": "作業ルール R49: 途中経過に「候補なし」と書かない。今動いていることと、次の作業を書く。"}, ensure_ascii=False))
+            return
         # 結果への言及は、裏で検証が動いていても報告にあたる(F013)
         if st.get("worked") and not d.get("stop_hook_active") and not why and RESULT.search(plain(d)):
             print(json.dumps({"decision": "block", "reason": "作業ルール R31/R34: 基準を満たすまで、結果を会話に書かない。「候補なし」の一文も報告にあたる。結果に触れた文を消す。"}, ensure_ascii=False))
