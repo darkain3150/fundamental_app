@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """ルール・指摘・知見の参照と記録を義務付けるフック。仕様は docs/work/rules.md の R13。
 
-SessionStart     既読状態を消し、指摘と知見の一覧を提示する(開始・再開・圧縮後)
+SessionStart     既読状態を消し、指摘と知見の一覧と、読み直す資料(R48)を提示する(開始・再開・圧縮後)
 UserPromptSubmit 依頼ごとに着手記録を求める状態へ戻す
 PostToolUse      Read で実際に読んだ行を記録する
 PreToolUse       全文既読と着手記録がそろうまで、作業系ツールを拒否する
@@ -13,6 +13,8 @@ ROOT = os.path.realpath(os.environ.get("CLAUDE_PROJECT_DIR") or os.path.join(os.
 WORK = os.path.join(ROOT, "docs/work")
 REQUIRED = ["rules.md", "rules_trading.md", "findings.md", "wiki.md", "data_profiles.md"]
 LOG = os.path.join(WORK, "task_log.md")
+MAT, MATLIST = os.path.join(ROOT, "docs/materials"), os.path.join(WORK, "materials.json")   # 渡された資料の原文(R48)
+UPLOADS = os.environ.get("RULES_GATE_UPLOADS") or os.path.expanduser("~/.claude/uploads")
 START = ["知見に基づく推論", "知見にない新規の推論", "枝分け"]
 READONLY = {"ls", "cat", "head", "tail", "grep", "rg", "wc", "pwd", "echo", "file", "stat", "date"}
 GIT_READONLY = {"status", "log", "diff", "show"}
@@ -55,10 +57,60 @@ def save(sid, st):
     os.replace(tmp, state_path(sid))
 
 
+def materials():
+    try:
+        return json.loads(text(MATLIST) or "[]")
+    except ValueError:
+        return []
+
+
+def assign(turn):
+    """今回読む資料: 「毎回」は全部。「順番」は約3.6万字ずつの組を、読み直しのたびに1つ進める。"""
+    ms, rest, n = materials(), [[]], 0
+    for m in ms:
+        if m["when"] == "順番":
+            k = m["chars"] // len(m["files"])   # 原文が消えても組み分けが変わらないよう、台帳の字数で分ける
+            for f in m["files"]:
+                if rest[-1] and n + k > 36000:
+                    rest.append([]); n = 0
+                rest[-1].append(f); n += k
+    return [f for m in ms if m["when"] == "毎回" for f in m["files"]] + rest[turn % len(rest)]
+
+
+def covered(ranges, total):
+    got = set()
+    for a, b in ranges:
+        got.update(range(a, b + 1))
+    return set(range(1, total + 1)) <= got
+
+
+def unread_mat(st):
+    """まだ読んでいない割り当て。原文のファイルがないものは止めず、missing で知らせる。"""
+    out = []
+    for f in st.get("mat", []):
+        t = text(os.path.join(MAT, f))
+        if t and not covered(st.get("matread", {}).get(f, []), len(t.splitlines())):
+            out.append(f)
+    return out
+
+
+def missing(st):
+    return [f for f in st.get("mat", []) if not text(os.path.join(MAT, f))]
+
+
+def unregistered():
+    """渡されたのに台帳へ登録していない文書(PDF・md・txt・docx)。価格データは data_profiles.md で扱う。"""
+    known = {u for m in materials() for u in m["uploads"]}
+    return sorted(f for _, _, fs in os.walk(UPLOADS) for f in fs
+                  if f.lower().endswith((".pdf", ".md", ".txt", ".docx")) and not f.startswith(".") and f.split("-")[0] not in known)
+
+
 def index():
     rows = [l for n in ("findings.md", "wiki.md") for l in text(os.path.join(WORK, n)).splitlines()
             if re.match(r"\| [FW]\d{3} ", l)]
-    return "\n".join(rows)
+    # 1万字を超えるとフックの出力が途中で切られるので、表題を等しく縮める(本文は必読ファイルにある)
+    w = next((w for w in (400, 120, 90, 70, 55, 45, 35, 25) if sum(min(len(r), w) + 1 for r in rows) < 8300), 15)
+    return "\n".join(r if len(r) <= w else r[:w] + "…" for r in rows)
 
 
 def known_ids():
@@ -215,9 +267,15 @@ def main():
     if ev == "SessionStart":
         st = load(sid)
         st["read"], st["total"] = {}, {}
+        # 前回の割り当てを読み終えた時だけ次へ進める(読み残しを飛ばさない)
+        if st.get("mat") and not unread_mat(st):
+            st["turn"] = st.get("turn", 0) + 1
+        st["mat"], st["matread"] = assign(st.get("turn", 0)), {}
         save(sid, st)
         emit(ev, additionalContext="【作業ルール】作業の前に docs/work の " + "、".join(REQUIRED) +
-             " を Read で全文読み、docs/work/task_log.md の先頭に着手記録を書くこと。そろうまで作業系ツールは拒否される。\n登録済みの指摘(F)と知見(W):\n" + index())
+             " を Read で全文読み、docs/work/task_log.md の先頭に着手記録を書くこと。そろうまで作業系ツールは拒否される。" +
+             (f"\n【渡された資料(R48)】次の原文も Read で全文読む(docs/materials/): {'、'.join(st['mat'])}" if st["mat"] else "") +
+             (f"\n【原文が見つからない資料】{'、'.join(missing(st))} は読めない。要約で代用せず、利用者に再送を頼む。" if missing(st) else "") + "\n登録済みの指摘(F)と知見(W):\n" + index())
     elif ev == "SubagentStart":
         emit(ev, additionalContext="このリポジトリの規則: docs/work/rules.md を Read で読んで従う。推測で答えず、確認していないことは未確認と書く。関係する指摘(F)と知見(W)は docs/work の findings.md と wiki.md を読む。\n" + index())
     elif ev == "UserPromptSubmit" and not sub:
@@ -239,11 +297,20 @@ def main():
             st["read"].setdefault(n, []).append([a, a + cnt - 1])
             st.setdefault("total", {})[n] = total
             save(sid, st)
+        elif os.path.dirname(p) == os.path.realpath(MAT):
+            total = len(text(p).splitlines())
+            resp = d.get("tool_response")
+            f = (resp.get("file") if isinstance(resp, dict) else None) or {}
+            a = f.get("startLine") or d["tool_input"].get("offset") or 1
+            cnt = f.get("numLines") or d["tool_input"].get("limit") or total
+            st = load(sid)
+            st.setdefault("matread", {}).setdefault(n, []).append([a, a + cnt - 1])
+            save(sid, st)
     elif ev == "PreToolUse" and not sub:
         if exempt(d.get("tool_name"), d.get("tool_input") or {}):
             return
         st = load(sid)
-        bad = [f"未読: {p}(Read で全文を読む)" for p in unread(st)] + log_problems(st)
+        bad = [f"未読: {p}(Read で全文を読む)" for p in unread(st)] + [f"未読の資料: docs/materials/{f}(Read で全文を読む。R48)" for f in unread_mat(st)] + log_problems(st)
         if bad:
             emit(ev, permissionDecision="deny", permissionDecisionReason="作業ルール R07/R13 により停止。\n- " + "\n- ".join(bad))
         elif not st["worked"]:
@@ -282,6 +349,8 @@ def main():
                 bad.append(f"task_log.md の最新の記録に「{n}」がない(記録には更新した F/W/R 番号、なければ「なし」と理由)")
         if git("status", "--porcelain", "--", "docs/work", "research/xauusd/why").stdout.strip():
             bad.append("docs/work か research/xauusd/why に未コミットの記録がある")
+        if unregistered():
+            bad.append("渡された資料が台帳にない(.claude/hooks/materials.py で登録する。R48): " + "、".join(unregistered()[:5]))
         up = git("rev-list", "--count", "@{u}..HEAD")
         if up.returncode or up.stdout.strip() != "0":
             bad.append("未プッシュのコミットがある、または追跡先ブランチがない")

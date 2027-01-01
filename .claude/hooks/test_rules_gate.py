@@ -3,7 +3,7 @@
 import json, os, shutil, subprocess, sys, tempfile, uuid
 SRC = os.path.realpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "../.."))
 T = tempfile.mkdtemp(); R = os.path.join(T, "repo"); W = os.path.join(R, "docs/work")
-shutil.copytree(os.path.join(SRC, "docs/work"), W)   # 逆算文書(why/)は複製しない。あとの項目で別に作る
+shutil.copytree(os.path.join(SRC, "docs/work"), W); os.path.exists(W + "/materials.json") and os.remove(W + "/materials.json")   # 逆算文書(why/)は複製しない。あとの項目で別に作る
 run = lambda *a: subprocess.run(a, cwd=R, check=True, capture_output=True)
 subprocess.run(["git", "init", "-q", "--bare", T + "/remote"], check=True)
 run("git", "init", "-q", "-b", "t"); run("git", "remote", "add", "origin", T + "/remote")
@@ -13,7 +13,7 @@ push()
 sid = "test-" + uuid.uuid4().hex; fails = 0
 def hook(ev, **kw):
     p = subprocess.run([sys.executable, os.path.join(SRC, ".claude/hooks/rules_gate.py")], input=json.dumps({"hook_event_name": ev, "session_id": sid, **kw}),
-                       capture_output=True, text=True, env={**os.environ, "CLAUDE_PROJECT_DIR": R})
+                       capture_output=True, text=True, env={**os.environ, "CLAUDE_PROJECT_DIR": R, "RULES_GATE_UPLOADS": T + "/up"})
     assert p.returncode == 0, p.stderr
     return json.loads(p.stdout) if p.stdout.strip() else {}
 def denied(tool="Bash", **ti): return hook("PreToolUse", tool_name=tool, tool_input=ti).get("hookSpecificOutput", {}).get("permissionDecision") == "deny"
@@ -67,4 +67,20 @@ log(E0+U+Z+"- 候補が出なかった理由: 重なり(why/T900.md)\n"); push()
 F13="理由に当てた追加検証も終えましたが、基準を満たした候補はありません。"
 check("候補なしの一文を差し戻す(F013の実際の文)", stop(F13)); check("検証が動いていても候補なしの報告は差し戻す", stop(F13, background_tasks=[1])); check("結果に触れない短い返答は通す", not stop("ルール違反でした。", background_tasks=[1]))
 log(E0+U+"- 結果: 候補あり\n- 記録: W002\n"); push(); check("候補がある時は理由を求めない", not hook("Stop"))
+# ---- 渡された資料の読み直し(R48)
+MD=R+"/docs/materials"; os.makedirs(MD); os.makedirs(T+"/up"); X=lambda i,w,fs,u: {"id":i,"when":w,"uploads":[u],"title":i,"files":fs,"chars":30000*len(fs)}
+for f in ("A","W1","W2","B","C"): open(f"{MD}/{f}.txt","w").write(("あ"*100+"\n")*250)
+json.dump([X("M01","順番",["W1.txt","W2.txt"],"u1"),X("M02","毎回",["A.txt"],"u2"),X("M03","順番",["B.txt"],"u3"),X("M04","順番",["C.txt"],"u4")],open(W+"/materials.json","w")); open(R+"/.gitignore","w").write("docs/materials/\n"); push()
+def mread(n,**k): hook("PostToolUse",tool_name="Read",tool_input={"file_path":f"{MD}/{n}",**k},tool_response={})
+def reset():
+    c=hook("SessionStart",source="compact")["hookSpecificOutput"]["additionalContext"]; [read(n) for n in FILES]; hook("UserPromptSubmit",prompt="m"); log(E0+U+"- 結果: d\n- 記録: W002\n"); return c
+c=reset(); check("圧縮後に、毎回読む資料と順番の資料を示す", all(x in c for x in ("A.txt","W1.txt")) and "W2.txt" not in c and len(c) < 10000); check("資料が未読なら拒否", denied(command="python3 a.py"))
+mread("A.txt"); mread("W1.txt",offset=1,limit=249); check("資料の一部だけの読みは未読扱い", denied(command="python3 a.py"))
+c=reset(); check("読み残したら次へ進まない", "W1.txt" in c)
+for n in ("A","W1"): mread(n+".txt")
+check("資料も読めば許可", not denied(command="python3 a.py")); c=reset(); check("読み終えたら次の資料へ進む", all(x in c for x in ("A.txt","W2.txt")) and "W1.txt" not in c)
+os.remove(MD+"/W2.txt"); c=reset(); check("原文がない時は再送を頼むよう知らせる", "原文が見つからない" in c and "再送" in c)
+for n in ("A",): mread(n+".txt")
+check("原文がない資料で作業を止め続けない", not denied(command="python3 a.py")); push()
+open(T+"/up/zzz-new.pdf","w").write("x"); check("登録していない資料があれば終了を差し戻す", "台帳にない" in hook("Stop").get("reason","")); os.remove(T+"/up/zzz-new.pdf"); check("登録済みなら終了できる", not hook("Stop"))
 shutil.rmtree(T); print("失敗", fails); sys.exit(bool(fails))

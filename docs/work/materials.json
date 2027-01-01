@@ -1,0 +1,204 @@
+[
+ {
+  "id": "M01",
+  "when": "毎回",
+  "uploads": [
+   "0b0362a3"
+  ],
+  "title": "トレードワード一覧(33分類・組み合わせ例・フィルター例・決済例)",
+  "chars": 56413,
+  "sha256": "3cecb10df21cc33d",
+  "files": [
+   "M01-1.txt",
+   "M01-2.txt"
+  ]
+ },
+ {
+  "id": "M02",
+  "when": "毎回",
+  "uploads": [
+   "0984b96a",
+   "a3eb01bf"
+  ],
+  "title": "寝ている間に LLM が有望な売買ルールを探し続けるループを作った",
+  "chars": 9092,
+  "sha256": "2f73df3cfdd856a0",
+  "files": [
+   "M02.txt"
+  ]
+ },
+ {
+  "id": "M03",
+  "when": "毎回",
+  "uploads": [
+   "9ddabed1",
+   "51e3db1a"
+  ],
+  "title": "botの「監視」と「研究員」を Claude Code に任せている話",
+  "chars": 2574,
+  "sha256": "df20a25634bc4cc9",
+  "files": [
+   "M03.txt"
+  ]
+ },
+ {
+  "id": "M04",
+  "when": "毎回",
+  "uploads": [
+   "d5623299"
+  ],
+  "title": "俺たちが欲しいのは天才のひらめきだ",
+  "chars": 4340,
+  "sha256": "54b9454e333ab316",
+  "files": [
+   "M04.txt"
+  ]
+ },
+ {
+  "id": "M05",
+  "when": "毎回",
+  "uploads": [
+   "a83b93f2"
+  ],
+  "title": "XAUUSD の半裁量モニターEA(Zenn)",
+  "chars": 5150,
+  "sha256": "63547bc3c79d6331",
+  "files": [
+   "M05.txt"
+  ]
+ },
+ {
+  "id": "M06",
+  "when": "毎回",
+  "uploads": [
+   "a75256cf"
+  ],
+  "title": "面のエッジと点のエッジ",
+  "chars": 3229,
+  "sha256": "353ca00721e1285a",
+  "files": [
+   "M06.txt"
+  ]
+ },
+ {
+  "id": "M07",
+  "when": "順番",
+  "uploads": [
+   "2eec4e31"
+  ],
+  "title": "分解管理モンテカルロ法",
+  "chars": 8010,
+  "sha256": "b87807a5e08e365d",
+  "files": [
+   "M07.txt"
+  ]
+ },
+ {
+  "id": "M08",
+  "when": "順番",
+  "uploads": [
+   "35706fb4"
+  ],
+  "title": "トレンド追従と資金管理を掘り下げる",
+  "chars": 2015,
+  "sha256": "42562f764d2cd515",
+  "files": [
+   "M08.txt"
+  ]
+ },
+ {
+  "id": "M09",
+  "when": "順番",
+  "uploads": [
+   "91a285e5"
+  ],
+  "title": "分解モンテカルロ法の詳細解説",
+  "chars": 4189,
+  "sha256": "bbc4c9c657740ad3",
+  "files": [
+   "M09.txt"
+  ]
+ },
+ {
+  "id": "M10",
+  "when": "順番",
+  "uploads": [
+   "c91c6a24"
+  ],
+  "title": "相場用数理モデルの考察",
+  "chars": 14046,
+  "sha256": "e85a8682c61f844c",
+  "files": [
+   "M10.txt"
+  ]
+ },
+ {
+  "id": "M11",
+  "when": "順番",
+  "uploads": [
+   "ce5bc68c"
+  ],
+  "title": "二数列分解管理モンテカルロ法(メモ)",
+  "chars": 2551,
+  "sha256": "7a5380d6a32333c2",
+  "files": [
+   "M11.txt"
+  ]
+ },
+ {
+  "id": "M12",
+  "when": "順番",
+  "uploads": [
+   "dd940a3e"
+  ],
+  "title": "養分を想定して反転を予測するイメージ",
+  "chars": 6461,
+  "sha256": "a7e4662082de2ec6",
+  "files": [
+   "M12.txt"
+  ]
+ },
+ {
+  "id": "M13",
+  "when": "順番",
+  "uploads": [
+   "e4f9cd51"
+  ],
+  "title": "【raテク】スキャの話",
+  "chars": 8022,
+  "sha256": "03e5598237800585",
+  "files": [
+   "M13.txt"
+  ]
+ },
+ {
+  "id": "M14",
+  "when": "順番",
+  "uploads": [
+   "ea94c5ac"
+  ],
+  "title": "FXを確率と資金管理だけの世界に変える",
+  "chars": 4422,
+  "sha256": "937e4a0ada5c8e08",
+  "files": [
+   "M14.txt"
+  ]
+ },
+ {
+  "id": "M15",
+  "when": "順番",
+  "uploads": [
+   "98e15523"
+  ],
+  "title": "Pythonを使った定量分析とクオンツトレーディングの基本",
+  "chars": 160526,
+  "sha256": "6cbeba20c8760194",
+  "files": [
+   "M15-1.txt",
+   "M15-2.txt",
+   "M15-3.txt",
+   "M15-4.txt",
+   "M15-5.txt"
+  ]
+ }
+]

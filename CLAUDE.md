@@ -5,7 +5,7 @@
 @docs/work/rules.md
 
 ## 作業前(必須。フックが強制する)
-1. `docs/work/` の `rules.md`、`rules_trading.md`、`findings.md`、`wiki.md`、`data_profiles.md` を Read で全文読む
+1. `docs/work/` の `rules.md`、`rules_trading.md`、`findings.md`、`wiki.md`、`data_profiles.md` を Read で全文読む。続けて、フックが示す `docs/materials/` の資料の原文も全文読む(R48)
 2. `docs/work/task_log.md` の先頭に着手記録を書く。使う指摘(F)・知見(W)の番号を引用し、知見に基づく推論と新規の推論を分ける
 3. 着手記録に「逆算した理由の使い方」を書く。`research/xauusd/why/` の逆算文書のどの理由に当てるか(R33。検証でなければ「該当なし」と理由)
 4. データを検証に使うときは、先に `data_profiles.md` の台帳を作る(R12)
