@@ -10,7 +10,7 @@ def parts(w,dO,fin,N,sc,b,mu,di,cost,g,k):
     for i in range(len(w)):
         if i and b[i]!=b[i-1]: p=0.
         t=w[i]
-        if t!=p: k[di[i]]+=(.0053*N[i] if sc[i] else cost)*abs(t-p)
+        if t!=p: k[di[i]]+=(cost*N[i] if cost<1 else .0053*N[i] if sc[i] else cost)*abs(t-p)
         if t!=0.:
             g[di[i]]+=t*(dO[i]-mu[b[i]]*N[i])
             if t>0: k[di[i]]+=t*fin[i]
