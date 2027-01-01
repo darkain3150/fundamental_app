@@ -7,7 +7,7 @@ M=rb_path.M;W=engine.W;os.makedirs(W,exist_ok=True)
 def small(p):
     Z=np.load(M+p);t={k:Z[k] for k in Z.files if k!='Q'};L=len(Z['x']);[t.__setitem__(k,np.zeros((1,L),'u1')) for k in('T','F')];np.savez(W+'tmp.npz',**t);b=Box(W+'tmp.npz');os.remove(W+'tmp.npz');return b
 def save(name,p,keep,c2,late,drop):
-    Z=dict(np.load(M+p));E=np.load(M+'addfx_'+p);Z['T'],Z['F']=np.r_[Z['T'],E['T']],np.r_[Z['F'],E['F']]   # 部品の追加1(addfx.py)
+    Z=dict(np.load(M+p));E=np.load(M+'addfx_'+p);Z['T'],Z['F']=np.r_[Z['T'],E['T']],np.r_[Z['F'],E['F'],np.load(M+'addcal_'+p)['F']]   # 部品の追加1(addfx.py)・2(addcal.py)
     L=len(Z['x']);m=np.isin(Z['b'],keep);o={k:Z[k][m] for k in('ms','O','x','N','st','cf','day')};o['b']=Z['b'][m]-min(keep);o['c2']=c2[m]
     if late is not None: o['late']=late[m]
     for k in('T','F','Q'): u=np.unpackbits(Z[k],axis=1,count=L)[:,m];o[k]=np.packbits(u,axis=1);o['n'+k]=np.array([[u[i,o['b']==j].mean() for j in range(len(keep))] for i in range(len(u))])

@@ -129,7 +129,9 @@ def main():
     n=min(len(L),len(raw)//RB);L=L[:n];open(LED+'ledger.jsonl','w').writelines(json.dumps(o,ensure_ascii=False)+'\n' for o in L);open(fx,'r+b').truncate(n*RB);X=[x for x in np.frombuffer(raw[:n*RB],'f2').reshape(n,nA+nB)];M=Mind();N=Seen();[(N.add(o,x),M.add(o)) for o,x in zip(L,X) if not o['flip']];i=max([o['id'] for o in L],default=-1)+1;say(f'始め 研究 {n} 件の続きから。きっかけ {len(OT)} 場面 {len(OF)}');P={};Q=ProcessPoolExecutor(nw,mp.get_context('fork'));end=n+cap
     while len(L)<end:
         while len(P)<nw:
-            r=np.random.default_rng([149,i]);u=r.random();how='null' if u<.1 else 'random' if u<.37 or len(L)<60 else 'learn';c=M.choose(r) if how=='learn' else rand(r);P[Q.submit(study,(i,c,int(r.integers(2**31)),int(r.integers(1,2**30)) if how=='null' else 0))]=how;i+=1
+            r=np.random.default_rng([149,i]);u=r.random();rare=[f for f in FF if M.n[IX[('場面の種類',f)]]<40];how='null' if u<.1 else 'random' if u<.37 or len(L)<60 else 'new' if u<.6 and rare else 'learn';c=M.choose(r) if how=='learn' else rand(r)
+            if how=='new': c['場面の種類']=rare[int(r.integers(len(rare)))];c['場面の数']=max(1,c['場面の数'])   # 測った数の少ない場面の分類へ回す(176巡目)
+            P[Q.submit(study,(i,c,int(r.integers(2**31)),int(r.integers(1,2**30)) if how=='null' else 0))]=how;i+=1
         for f in wait(P,return_when=FIRST_COMPLETED).done:
             how=P.pop(f);o,x,k=f.result();o['how']=how
             if o['r']>0 and len(k)==2 and not o['flip']: json.dump(k,open(f'{LED}forms/{o["id"]}.json','w'))
