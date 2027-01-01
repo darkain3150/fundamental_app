@@ -3,7 +3,7 @@ import sys,os,time,numpy as np,rb_path,cells,hold3
 from numba import njit
 from concurrent.futures import ProcessPoolExecutor
 from score import Box,walk
-M=rb_path.M;SC=1e4;COST=float(sys.argv[3]) if len(sys.argv)>3 else 200.
+M=rb_path.M;SC=1e4;COST=float(sys.argv[3]) if len(sys.argv)>3 and sys.argv[0].endswith('net.py') else 200.
 @njit(cache=True)
 def band(w,N,ST,b,m):
     o=np.zeros(len(w));p=0.
