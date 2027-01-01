@@ -234,5 +234,44 @@
   "files": [
    "M17.txt"
   ]
+ },
+ {
+  "id": "M18",
+  "when": "順番",
+  "uploads": [
+   "686f8fd6"
+  ],
+  "title": "ローソク足の本",
+  "chars": 16563,
+  "sha256": "215747b65a4dc9cf",
+  "files": [
+   "M18.txt"
+  ]
+ },
+ {
+  "id": "M19",
+  "when": "順番",
+  "uploads": [
+   "6f3c4bf0"
+  ],
+  "title": "ポジり方の本",
+  "chars": 6245,
+  "sha256": "5a31f0498732d1cc",
+  "files": [
+   "M19.txt"
+  ]
+ },
+ {
+  "id": "M20",
+  "when": "順番",
+  "uploads": [
+   "31646cce"
+  ],
+  "title": "ローソク足の本2",
+  "chars": 10375,
+  "sha256": "7c21a3cfedb1716c",
+  "files": [
+   "M20.txt"
+  ]
  }
 ]
