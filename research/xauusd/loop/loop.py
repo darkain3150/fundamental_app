@@ -37,8 +37,8 @@ def ideas():
     t={n:i for i,(n,_) in enumerate(J['T'])};f={n:i for i,(n,_) in enumerate(J['F'])};o={}
     for a in jl(H+'/ideas.jsonl'):
         g=[dict(t=2*t[x['きっかけ']]+(x['上下']=='下'),t2=2*t[x['先'][0]]+(x['先'][1]=='下') if x.get('先') else 0,k2=x['先'][2] if x.get('先') else 0,c=sorted(f[n] for n in x['場面']),s={'買い':1,'売り':-1}[x['売買']],e=x['終わり方']) for x in a['種']]
-        k={x['売買'] for x in a['種']};o[a['id']]=(g,dict(系統=J['T'][g[0]['t']//2][1],場面の数=3,場面の種類='混ぜる',先の出来事=1,終わり方='混ぜる',向き=k.pop() if len(k)==1 else '両方',試す数=1500,残す数=5))
-    return o
+        k={x['売買'] for x in a['種']};o[a['id']]=(g,dict(系統=q if len(TF.get(q:=J['T'][g[0]['t']//2][1],())) else '混ぜる',場面の数=3,場面の種類='混ぜる',先の出来事=1,終わり方='混ぜる',向き=k.pop() if len(k)==1 else '両方',試す数=1500,残す数=5))
+    return o                                             # 系統: 年に数回しか出ないきっかけだけの系統は、子を作れないので '混ぜる' にする
 # ---- 1回の研究: 片側で登り、もう片側で測る
 def climb(S,c,r,seeds=()):
     seen=set();pop=[];n=dup=few=0;NG=c['試す数'];first=max(NG//4,150);miss=sim=0
