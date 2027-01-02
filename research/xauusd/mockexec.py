@@ -1,5 +1,6 @@
 """237巡目: 模擬の注文部分。MT5 へは何も送らない。Broker=業者の模擬、Exec=注文を出す側(状態は JSON の文字列だけが再起動で残る)。値段は千分の一ドル、損益は初期資金の%"""
-import json,numpy as np
+import os,json,numpy as np
+LATE=int(os.environ.get("LATE","9000"));WAIT=int(os.environ.get("WAIT","65000"));TIGHT=os.environ.get("TIGHT","1")=="1"   # 遅れて成立する最大の遅れ、持ち高の注文の応答がない時に待つ長さ、増やす前に守りを狭めるか
 K=15e-5
 class Broker:
     """持ち高は1つ(ネッティング)。注文は届いてから成立し、上下の注文は業者側で働く"""
@@ -28,15 +29,16 @@ class Broker:
 class Exec:
     def __init__(s,C,br,rng,fail): s.C=C;s.b=br;s.r=rng;s.fail=fail;s.disk=None;s.boot()
     def boot(s):
-        s.busy=0;s.z=json.loads(s.disk) if s.disk else dict(day=-1,basis=0.,mult=1.,stop=0,seal=9,reason=0,g0=100.,frm=0.,to=0.,slot=0,placed=0,want=0.,ls=0,last=0.,done=0,rest=-1)
+        s.busy=0;s.z=json.loads(s.disk) if s.disk else dict(day=-1,basis=0.,mult=1.,stop=0,seal=9,reason=0,g0=100.,frm=0.,to=0.,slot=0,placed=0,want=0.,ls=0,hold=0,last=0.,done=0,rest=-1)
     def save(s): s.disk=json.dumps(s.z)
     def send(s,T,*a):
         """3つの失敗: 拒否/応答も成立もなし/応答はないが成立。応答がない時は10秒待ってから業者の持ち高を読み直す"""
         u=s.r.random()
         if u>=s.fail: s.b.q.append((T+300,)+a);s.busy=T+300;return
         k=int(u/s.fail*3)
-        if k==2: s.b.q.append((T+300+int(s.r.random()*9000),)+a)
+        if k==2: s.b.q.append((T+300+int(s.r.random()*LATE),)+a)
         s.busy=T+(300 if k==0 else 10000)
+        if k and a[0]=="deal": s.z["hold"]=T+WAIT;s.save()                  # 後から成立するかもしれない間は、次の持ち高の注文を出さない(守りの注文は出す)
     def levels(s,E,px,L):
         C=s.C;z=s.z;sd=1. if L>0 else -1.;grp=E-z['g0'];lo=max(z['basis']*C[5],C[6],E*C[4],E-C[7]-grp);u=abs(L)*K;return px-sd*(E-lo)/u,px+sd*(lo/C[8]-E)/u
     def step(s,T,k5,w,st,lim):
@@ -64,11 +66,11 @@ class Exec:
             r=1 if E>=C[3] else 2 if E<=z['basis']*C[2] else 3 if E-z['g0']<=C[1] else 0
             if r: z['reason']=r;z['frm']=L;z['to']=0.;s.save()
         if z['reason']:
-            if L and aged: s.send(T,'deal',-L)
+            if L and aged and T>=z['hold']: s.send(T,'deal',-L)
             return
         if L and aged and (b.sl==0 or z['placed']!=max(k5,b.top) or abs(b.sl-z['want'])>1e-6):   # 置けたかは業者側の値で確かめる
-            a=s.levels(E,px,L);z['placed']=max(k5,b.top);z['want']=a[0];s.send(T,'sltp',*a,sd);return
-        if z['slot']==k5 or w is None or T<k5: return
+            a=s.levels(E,px,sd*max(abs(L),abs(z['to']) if T<z['hold'] and z['to']*L>0 else 0.));z['placed']=max(k5,b.top);z['want']=a[0];s.send(T,'sltp',*a,sd);return
+        if z['slot']==k5 or w is None or T<max(k5,z['hold']): return
         g=0. if w==0 else(1. if w>0 else -1.)
         if g!=z['seal']: z['seal']=9
         tg=g*min(30.,np.floor(abs(w)*C[0]*z['mult']/K*100+1e-9)/100) if z['stop']==0 and z['seal']==9 else 0.
@@ -79,7 +81,7 @@ class Exec:
         tg=round(float(tg),2)
         if tg==L: z['slot']=k5;s.save();return
         if L and not aged: return
-        if L and b.sl and tg*L>0 and abs(tg)>abs(L):                          # 増やす前に、増やした後の大きさに合わせて守りを狭める
+        if TIGHT and L and b.sl and tg*L>0 and abs(tg)>abs(L):                          # 増やす前に、増やした後の大きさに合わせて守りを狭める
             a=s.levels(E,px,tg)
             if (a[0]-b.sl)*sd>abs(px)*2e-4: z['want']=a[0];s.send(T,'sltp',*a,sd);return
         if L==0: z['g0']=b.bal

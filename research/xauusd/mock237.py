@@ -28,4 +28,6 @@ def go():
     J=[(nm,f,c,c,sd) for nm in PER for f,c in((0.,2),(.05,0),(.05,2),(.2,0),(.2,2)) for sd in range(10)]
     with ProcessPoolExecutor(2) as Q: R=pd.DataFrame([dict(期間=a[0],失敗=a[1],切断再起動=a[2],**r) for a,r in Q.map(one,J)])
     R.to_pickle(O+'run.pkl');g=R.groupby(['期間','失敗','切断再起動'],sort=False);print(g.agg(累計平均=('累計','mean'),累計最小=('累計','min'),最大=('累計','max'),二重=('二重','sum'),六秒=('六秒','sum'),触れた=('日次全体',lambda v:int((v>0).sum())),群=('群','min'),最悪日=('最悪日','min'),届いた=('注文に届いた','sum'),なし秒=('守りなし','mean'),なし最長=('守りなし最長','max'),不足秒=('守り不足','mean'),不足最長=('守り不足最長','max')).round(3).to_string())
-if __name__=='__main__': dict(prep=prep,base=base,run=go)[sys.argv[1]]()
+def few():
+    for sd in range(4): r=one(('荒い月',.2,2,2,sd))[1];print(sd,{k:float(r[k]) for k in('累計','二重','六秒','日次全体','群','最悪日','守りなし最長','守り不足','守り不足最長')},flush=True)
+if __name__=='__main__': dict(few=few,prep=prep,base=base,run=go)[sys.argv[1]]()
