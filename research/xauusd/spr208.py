@@ -21,3 +21,4 @@ def load(f):
 C._l=_l;R_.load=load;i=int(A[3]);B=pd.Timestamp('2023-01-31');E=pd.Timestamp('2026-12-01');yr=(E-B).days/365.25
 Z,T,cT,mins,S=R_.run([(18.,1,0.,0.,0,(B-pd.Timestamp(0)).days)],C.F(i));j,m=J.judge(Z[0],S[0],R_.run.DE[0],R_.run.days,yr)
 print(C.NM[i],*A[:3],'建て・増やしの注文',int(R_.CNT[0,0]),'うち広い時',int(R_.CNT[0,1]),{k:(float(v) if hasattr(v,'item') else v) for k,v in j.items() if k in('到達','年','失格','月平均','最低','最悪日','マイナス月')},J.spread(mins[0],B,E))
+np.save(C.W+'s208_'+'_'.join(A)+'.npy',R_.run.DE[0])
