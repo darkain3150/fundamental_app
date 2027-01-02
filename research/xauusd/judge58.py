@@ -20,3 +20,6 @@ def spread(mins,begin,end):
     """+8%への到達の散らばり(監査 A002 の指摘1)。暦の年ごとの回数と、連続12か月の窓(1か月ずつずらす)ごとの回数。候補の報告に必ず並べる"""
     h=pd.to_datetime(mins[mins[:,2]==1][:,0],unit='ms');b=pd.Timestamp(begin);e=pd.Timestamp(end);st=pd.date_range((b+pd.offsets.MonthBegin(0)).normalize(),e-pd.DateOffset(years=1),freq='MS')
     q=np.array([((h>=a)&(h<a+pd.DateOffset(years=1))).sum() for a in st]);return dict(暦の年={int(y):int((h.year==y).sum()) for y in range(b.year,e.year+1)},窓=len(q),最小=int(q.min()),中央=float(np.median(q)),三回以上=round(float((q>=3).mean()*100)))
+def beside(m,sp,full=(2024,2025)):
+    """合否に使わず必ず並べる欄(監査 A006 の指摘1)。毎年3回: まる1年ある暦の年がどれも3回以上。R16: 連続マイナス月か連続0.x%月があれば破棄、なければ8.5割か平均2%で一考"""
+    c=max(run1(m<0),run1((m>=0)&(m<1)));g=float((m>=2).mean());return dict(毎年3回=all(sp['暦の年'][y]>=3 for y in full),窓の8割で3回=sp['三回以上']>=80,R16が有効なら='破棄' if c>=2 else '合格' if g==1 else '一考' if g>=.85 or m.mean()>=2 else '破棄',二以上の割合=round(g*100))

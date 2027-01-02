@@ -27,12 +27,14 @@ def go(t,a,b,ms,w,st,nt,rt,cfg,S,Z,T,cT,mins,DE,d0,mon):
             E=s[0]+(lot*(ex-s[4])*K if lot!=0 else 0.);s[12]=m
             d=t[i]//86400000
             if d!=s[5]:
+                b0=s[24] if s[5]>=0 else E                                          # UTC 0時の有効証拠金=前の最後の気配での値(休み明けの窓を日次に入れる。226巡目)
                 if 0<=d-d0<DE.shape[1] and DE[c,d-d0]!=DE[c,d-d0]: DE[c,d-d0]=E+s[22]
                 if mode==1. and mon[d-d0]!=s[23]:                                  # 月の最初の気配(UTC)
-                    if s[23]>0 and E>=110.: s[22]+=E-100.;s[0]-=E-100.;E=100.;s[14]=100.;Z[c,0]+=1
+                    if s[23]>0 and E>=110.: s[22]+=E-100.;s[0]-=E-100.;E=100.;b0=100.;s[14]=100.;Z[c,0]+=1
                     s[23]=mon[d-d0]
-                s[5]=d;s[6]=E;s[8]=0;s[7]=min(1.,max(flr,(E-93.)/7.))
+                s[5]=d;s[6]=b0;s[8]=0;s[7]=min(1.,max(flr,(E-93.)/7.))
                 if E>106. and mode==0.: s[7]=min(s[7],.5)
+            s[24]=E
             if s[9]>=0:
                 if d==s[9]: continue
                 s[9]=-1
@@ -96,7 +98,7 @@ def go(t,a,b,ms,w,st,nt,rt,cfg,S,Z,T,cT,mins,DE,d0,mon):
 def run(cfg,sig,keep=30000):
     z=np.load(sig);ms=z['ms'];n=(pd.to_datetime(ms,unit='ms',utc=True).tz_convert('America/New_York').tz_localize(None)+pd.Timedelta('7h')).normalize();dd=n.values.astype('datetime64[D]').astype(int)
     nt=np.where(np.r_[False,dd[1:]!=dd[:-1]],np.where(np.r_[0,n.dayofweek[:-1]]==2,3,1),0).astype(float);x=pd.read_csv(R+'ext/DFF.csv',index_col=0,parse_dates=True).iloc[:,0];rt=np.r_[0,x.reindex(n).values[:-1]].astype(float);assert np.isfinite(rt).all()
-    cfg=np.array(cfg,float);nc=len(cfg);cfg=np.c_[cfg,np.zeros((nc,6-cfg.shape[1]))];D0=int(ms[0]//86400000);DE=np.full((nc,int(ms[-1]//86400000)-D0+2),np.nan);u=pd.to_datetime((D0+np.arange(DE.shape[1]))*86400000,unit='ms');mon=(u.year.values*12+u.month.values).astype(np.int64);S=np.zeros((nc,24));S[:,0]=100;S[:,5]=-1;S[:,9]=-1;S[:,14]=100;S[:,15]=100;S[:,17]=9;S[:,7]=1;Z=np.zeros((nc,20));Z[:,4]=100;T=np.zeros((nc,keep,7));cT=np.zeros(nc,np.int64);mins=np.zeros((nc,60,3))
+    cfg=np.array(cfg,float);nc=len(cfg);cfg=np.c_[cfg,np.zeros((nc,6-cfg.shape[1]))];D0=int(ms[0]//86400000);DE=np.full((nc,int(ms[-1]//86400000)-D0+2),np.nan);u=pd.to_datetime((D0+np.arange(DE.shape[1]))*86400000,unit='ms');mon=(u.year.values*12+u.month.values).astype(np.int64);S=np.zeros((nc,25));S[:,0]=100;S[:,5]=-1;S[:,9]=-1;S[:,14]=100;S[:,15]=100;S[:,17]=9;S[:,7]=1;Z=np.zeros((nc,20));Z[:,4]=100;T=np.zeros((nc,keep,7));cT=np.zeros(nc,np.int64);mins=np.zeros((nc,60,3))
     parts=[range(k,min(k+3,nc)) for k in range(0,nc,3)]
     with ThreadPoolExecutor(3) as L,ThreadPoolExecutor(4) as X:
         q=[];it=iter(FILES)
