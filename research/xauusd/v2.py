@@ -34,6 +34,7 @@ def load(f):
     if A[0]=='neg': P=C.P90[f.split('/')[-1][:4]];assert Q*med[p]>P,(f,med[p],P);t,a,b=C.neg(f)
     R_.LIM[int(t[0])]=Q*med[p];return t,a,b
 C._l=_l;R_.load=load;Z,T,cT,mins,S=R_.run(cfg,os.environ.get('V2_SIG') or C.F(2),3000 if ST else 30000);V=lambda v:round(float(v),2)
+if os.environ.get('V2_OUT'): np.savez(os.environ['V2_OUT'],Z=Z,T=T[:,:cT.max()],cT=cT,mins=mins,S=S,DE=R_.run.DE,cfg=np.array(cfg,float))
 if ST:
     f=np.array([mins[k,0,0] for k in range(n)]);m=np.array([(x/864e5-c[5])/30.44 if x>0 else np.nan for x,c in zip(f,cfg)]);five=[J.five(z)['五条件'] for z in Z];print('開始日',n,'5条件に触れた口座',sum(x!='守った' for x in five),'最初の+8%まで月 中央・90%・最長',np.nanpercentile(m,[50,90,100]).round(1),'未到達',int(np.isnan(m).sum()),'4か月以内',V((m<=4).mean()),'最低',V(Z[:,4].min()-100),'最悪日',V(Z[:,3].min()*100));sys.exit()
 for k in range(n):
