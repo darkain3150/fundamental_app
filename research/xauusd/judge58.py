@@ -1,0 +1,15 @@
+"""R58 の判定を1か所にまとめる(監査 A001 の指摘1・2)。月の利益=月の最初の気配(UTC)の有効証拠金どうしの差(戻した分を足し戻す。初期資金1,000万円に対する%)。
+読み方: 各月2%は見出しと例の金額(1,000万円→1,020万円)に合わせた。「平均3.5%」は月の平均。連続マイナス月・連続0.x%月は合否に使わず(R43)、必ず並べる"""
+import numpy as np,pandas as pd
+def run1(v):
+    b=m=0
+    for x in v: b=b+1 if x else 0;m=max(m,b)
+    return m
+def months(de,days,end=None):
+    """de: 日の始まりの有効証拠金+戻した分。end: 最後の有効証拠金+戻した分"""
+    s=pd.Series(de,index=days).dropna();f=s.groupby([s.index.year,s.index.month]).first();v=np.r_[f.values,s.values[-1] if end is None else end];return pd.Series(np.diff(v),index=pd.PeriodIndex([f'{y}-{m:02d}' for y,m in f.index],freq='M'))
+def judge(Z,S,de,days,years,drop_first=True):
+    m=months(de,days,S[22]+equity(S));m=m[1:-1] if drop_first else m;   # 最初と最後の途中の月を除く
+    r=Z[0]/years
+    return dict(到達=int(Z[0]),年=round(r,2),失格=int(Z[1]),月数=len(m),月平均=round(float(m.mean()),2),二以上=int((m>=2).sum()),マイナス月=int((m<0).sum()),最長マイナス=run1(m<0),最長0台=run1((m>=0)&(m<1)),最悪月=round(float(m.min()),2),最悪日=round(Z[3]*100,2),最低=round(Z[4]-100,2),合格=[n for n,k in(('+8%年3回',r>=3),('各月2%',bool((m>=2).all())),('月平均3.5%',m.mean()>=3.5)) if k and Z[1]==0]),m
+def equity(S): return S[0]+(S[1]*((S[12]-50*np.sign(S[1]))-S[4])*15./1e5 if S[1]!=0 else 0.)   # 終わりの有効証拠金(中値から片道の滑りだけ引いた近似)

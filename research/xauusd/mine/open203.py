@@ -12,8 +12,8 @@ def main():
     if ARG==['open']:
         os.makedirs(os.path.dirname(L),exist_ok=True);old=[json.loads(x) for p in(L,W+'mine/SEALED/log.jsonl') if os.path.exists(p) for x in open(p)];assert not any(o.get('key')=='203案2' for o in old),'もう開いた'
         import inspect;s=inspect.getsource(r.build);r.P=W+'mine/HIDDEN203.pkl';exec(s.replace("d[d.ms<T('2026-01-01')]","d[d.ms<T('2026-12-01')]"),r.__dict__);assert "2026-12-01" in s.replace("d[d.ms<T('2026-01-01')]","d[d.ms<T('2026-12-01')]");r.RG['C']=('2018-01-01','2026-01-01','2026-12-01')
+    r.all_()   # patch() は保存を止めるので、その前に作る
     m=r.patch();import case188 as k8;os.environ['XAU_END']='2026-12-01'
-    i0=k8.Base.__init__
     o=[]
     for late in(0,1):
         (ga,ya),(gb,yb)=(part(k8,m,S,late) for S in'AB');w=lambda f:np.concatenate([f(ga,ya)[ga.wk],f(gb,yb)[gb.wk]]);y,c,h=w(lambda g,y:y),w(lambda g,y:g.c),w(lambda g,y:g.h);be=np.linalg.lstsq(np.c_[np.ones(len(y)),c,h],y,rcond=None)[0][1:];sd=(c.std(),y.std())

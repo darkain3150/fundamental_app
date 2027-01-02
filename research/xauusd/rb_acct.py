@@ -6,14 +6,16 @@ R=os.environ['XAU_WORK'].rstrip('/')+'/';K=15./1e5
 FILES=sorted(f for f in glob.glob(R+'duka/npz/2*.npz') if '.tmp' not in f)
 def load(f): z=np.load(f);return z['t'].astype(np.int64),z['a'].astype(np.float64),z['b'].astype(np.float64)
 @njit(nogil=True)
-def go(t,a,b,ms,w,st,nt,rt,cfg,S,Z,T,cT,mins):
-    """cfg[c]: 揺れ, 実際の気配か, 上乗せ, 休みなし。S[c]: 状態。Z[c]: 集計。T: 取引の記録"""
+def go(t,a,b,ms,w,st,nt,rt,cfg,S,Z,T,cT,mins,DE,d0,mon):
+    """cfg[c]: 揺れ, 実際の気配か, 上乗せ, 休みなし, 型(0=+8%で戻す 1=月初に+10%以上なら戻す), 始める日。S[c]: 状態。Z[c]: 集計。T: 取引の記録。DE: 日の始まり(UTC 00:00 の最初の気配)の有効証拠金+戻した分の累計"""
     nc=len(cfg);j=np.searchsorted(ms,t[0]//300000*300000)
     for c in range(nc):
-        s=S[c];sc,real,add,flr=cfg[c];jb=j-1
+        s=S[c];sc,real,add,flr,mode,beg=cfg[c];jb=j-1;sk=False
         for i in range(len(t)):
+            if t[i]//86400000<beg: sk=True;continue
             m=(a[i]+b[i])/2
             k5=t[i]//300000*300000
+            if sk: jb=np.searchsorted(ms,k5)-1;sk=False        # 始める日が週の途中の時
             if jb<j or ms[jb]!=k5:
                 jb=jb+1
                 if ms[jb]!=k5: Z[c,15]+=1;return False
@@ -25,8 +27,12 @@ def go(t,a,b,ms,w,st,nt,rt,cfg,S,Z,T,cT,mins):
             E=s[0]+(lot*(ex-s[4])*K if lot!=0 else 0.);s[12]=m
             d=t[i]//86400000
             if d!=s[5]:
+                if 0<=d-d0<DE.shape[1] and DE[c,d-d0]!=DE[c,d-d0]: DE[c,d-d0]=E+s[22]
+                if mode==1. and mon[d-d0]!=s[23]:                                  # 月の最初の気配(UTC)
+                    if s[23]>0 and E>=110.: s[22]+=E-100.;s[0]-=E-100.;E=100.;s[14]=100.;Z[c,0]+=1
+                    s[23]=mon[d-d0]
                 s[5]=d;s[6]=E;s[8]=0;s[7]=min(1.,max(flr,(E-93.)/7.))
-                if E>106.: s[7]=min(s[7],.5)
+                if E>106. and mode==0.: s[7]=min(s[7],.5)
             if s[9]>=0:
                 if d==s[9]: continue
                 s[9]=-1
@@ -41,7 +47,7 @@ def go(t,a,b,ms,w,st,nt,rt,cfg,S,Z,T,cT,mins):
             if bad and s[11]>=0: Z[c,1]+=1;s[11]=-3;s[10]=t[i]                 # 失格: その場で記録し、次の日から新しい口座
             tgt=lot;act=False
             if s[11]==0 and lot!=0 and t[i]-s[13]>=6000:                       # 守り・到達の判定
-                if E>=108.: s[11]=1;s[10]=t[i]+300
+                if E>=108. and mode==0.: s[11]=1;s[10]=t[i]+300
                 elif E<=s[6]*.965: s[11]=2;s[10]=t[i]+300
                 elif fl<=-2.1: s[11]=3;s[10]=t[i]+300
             if s[11]!=0 and t[i]>=s[10]: tgt=0.;act=True
@@ -83,13 +89,13 @@ def go(t,a,b,ms,w,st,nt,rt,cfg,S,Z,T,cT,mins):
                     if s[15]<=93.: Z[c,2]+=1
                     k=int(Z[c,0]+Z[c,1])-1
                     if k<mins.shape[1]: mins[c,k]=np.array([t[i],s[0],r])
-                    s[0]=100.;s[17]=9.;s[8]=0;s[15]=100.;s[14]=100.;s[9]=d;s[5]=-1
+                    s[22]+=s[0]-100.;s[0]=100.;s[17]=9.;s[8]=0;s[15]=100.;s[14]=100.;s[9]=d;s[5]=-1
         # 週の終わり
     return True
 def run(cfg,sig,keep=30000):
     z=np.load(sig);ms=z['ms'];n=(pd.to_datetime(ms,unit='ms',utc=True).tz_convert('America/New_York').tz_localize(None)+pd.Timedelta('7h')).normalize();dd=n.values.astype('datetime64[D]').astype(int)
     nt=np.where(np.r_[False,dd[1:]!=dd[:-1]],np.where(np.r_[0,n.dayofweek[:-1]]==2,3,1),0).astype(float);x=pd.read_csv(R+'ext/DFF.csv',index_col=0,parse_dates=True).iloc[:,0];rt=np.r_[0,x.reindex(n).values[:-1]].astype(float);assert np.isfinite(rt).all()
-    cfg=np.array(cfg,float);nc=len(cfg);S=np.zeros((nc,24));S[:,0]=100;S[:,5]=-1;S[:,9]=-1;S[:,14]=100;S[:,15]=100;S[:,17]=9;S[:,7]=1;Z=np.zeros((nc,20));Z[:,4]=100;T=np.zeros((nc,keep,7));cT=np.zeros(nc,np.int64);mins=np.zeros((nc,60,3))
+    cfg=np.array(cfg,float);nc=len(cfg);cfg=np.c_[cfg,np.zeros((nc,6-cfg.shape[1]))];D0=int(ms[0]//86400000);DE=np.full((nc,int(ms[-1]//86400000)-D0+2),np.nan);u=pd.to_datetime((D0+np.arange(DE.shape[1]))*86400000,unit='ms');mon=(u.year.values*12+u.month.values).astype(np.int64);S=np.zeros((nc,24));S[:,0]=100;S[:,5]=-1;S[:,9]=-1;S[:,14]=100;S[:,15]=100;S[:,17]=9;S[:,7]=1;Z=np.zeros((nc,20));Z[:,4]=100;T=np.zeros((nc,keep,7));cT=np.zeros(nc,np.int64);mins=np.zeros((nc,60,3))
     parts=[range(k,min(k+3,nc)) for k in range(0,nc,3)]
     with ThreadPoolExecutor(3) as L,ThreadPoolExecutor(4) as X:
         q=[];it=iter(FILES)
@@ -97,8 +103,9 @@ def run(cfg,sig,keep=30000):
         while q:
             t,a,b=q.pop(0).result();f=next(it,None)
             if f: q.append(L.submit(load,f))
-            def one(p): s=slice(p[0],p[-1]+1);return go(t,a,b,ms,z['w'],z['st'],nt,rt,cfg[s],S[s],Z[s],T[s],cT[s],mins[s])
+            def one(p): s=slice(p[0],p[-1]+1);return go(t,a,b,ms,z['w'],z['st'],nt,rt,cfg[s],S[s],Z[s],T[s],cT[s],mins[s],DE[s],D0,mon)
             if not all(X.map(one,parts)): raise SystemExit('足の並びが合わない '+f)
+    run.DE=DE;run.days=u;run.mon=mon   # 月次の集計用
     return Z,T,cT,mins,S
 if __name__=='__main__':
     cfg=[(v,real,add,0.) for real,add in((0,0.),(0,2.),(1,0.),(1,2.)) for v in(14,16,18)]
