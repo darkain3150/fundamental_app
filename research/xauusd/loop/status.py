@@ -4,6 +4,8 @@ H=os.path.dirname(os.path.abspath(__file__));_=os.environ.get('LOOP_NAME','loop_
 def age(): p=W+'ledger.jsonl';return (time.time()-os.path.getmtime(p))/60 if os.path.exists(p) else 1e9
 def show():
     L=sum(1 for _ in open(W+'ledger.jsonl')) if os.path.exists(W+'ledger.jsonl') else 0;print('研究',L,'最後の記録から(分)',round(age(),1),'★' if os.path.exists(W+'STAR.json') else '')
+    m=sorted(os.path.getmtime(W+'forms/'+f) for f in os.listdir(W+'forms')) if os.path.isdir(W+'forms') else [];m=[x for x in m if time.time()-x<86400]+[time.time()]
+    g=[(time.strftime('%H:%M',time.gmtime(a)),round((b-a)/60)) for a,b in zip(m,m[1:]) if b-a>600];print('24時間の中で止まっていた所(UTC、分)',g,'合計',sum(x[1] for x in g))   # F025: 動いているかは「今」だけでなく、空きの合計で答える
     if os.path.exists(W+'lessons.jsonl'):
         for x in open(W+'lessons.jsonl').readlines()[-3:]: print(x.strip())
     n={json.loads(x)['id'] for x in open(H+'/ideas.jsonl') if x.strip()} if os.path.exists(H+'/ideas.jsonl') else set()
