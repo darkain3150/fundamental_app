@@ -2,7 +2,7 @@
 使い方: recent.py check / recent.py スクリプト名 [引数…]。元のスクリプトの保存(pickle)は上書きしない"""
 import os,sys,runpy,pickle,numpy as np,pandas as pd
 ARG=sys.argv[1:];H=os.path.dirname(os.path.abspath(__file__));sys.argv=['x'];sys.path[:0]=[H,H+'/..',H+'/../loop',H+'/../../fx']
-T=lambda s:int(np.datetime64(s,'ms').astype('int64'));RG=dict(A=('2020-01-01','2021-10-01','2024-01-01'),B=('2022-07-01','2024-01-01','2026-01-01'));P=os.environ['XAU_WORK']+'/mine/recent202.pkl'
+T=lambda s:int(np.datetime64(s,'ms').astype('int64'));RG=dict(A=('2018-01-01','2021-10-01','2024-01-01'),B=('2018-01-01','2024-01-01','2026-01-01'));P=os.environ['XAU_WORK']+'/mine/recent202.pkl'
 def build():
     """base.py の値段の表と、5分足の高安・持ち越しの金利・候補2の持ち高を1本につなぐ。2026年は切り捨てる"""
     import base,r59,r63,r100;from r64 import pnl
@@ -26,7 +26,12 @@ class G:
     def net(s,w): y=np.zeros(s.nd);engine.pay(np.asarray(w,float),s.N,s.b,s.dO,s.fin,s.di,y);return y
     whole=E0.whole;gain=E0.gain
 def patch():
+    os.environ['XAU_END']=RG['B'][2]   # case188.py を主プログラムとして動かす時も期間を替える
     import mtf182 as m
+    import case188 as k8
+    i0=k8.Base.__init__
+    def init(s,S,d,g,*a,**k): i0(s,S,d,g,*a,**k);s.lo,s.hi=T(RG[S][1]),T(RG[S][2])   # 元の終わりは 2021-07-01 に固定されている
+    k8.Base.__init__=init
     m.bars=bars;engine.Side=G;m.engine.Side=G;pickle.dump=lambda *a,**k:None;return m
 if __name__=='__main__':
     if ARG==['check']:

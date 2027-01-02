@@ -321,7 +321,7 @@ def one_min(S,d):
 def ny(ms): u=pd.DatetimeIndex(pd.to_datetime(ms,unit='ms',utc=True)).tz_convert('America/New_York');return u.hour.values*60+u.minute.values,u.dayofweek.values,(u.tz_localize(None).normalize().values.astype('datetime64[D]')).astype(int)
 class Base:
     def __init__(s,S,d,g,tk=.1,px=1.):
-        s.d=d;s.g=g;s.tk=tk;s.px=px;ms=d.ms.values;s.ms=ms;s.a=[d[x].values.astype(float) for x in'ohlc'];s.N=d.N.values.astype(float);s.kc=d['kc'].values.astype(float) if 'kc' in d else np.full(len(d),.0086);s.fin=d.fin.values.astype(float);s.fs=d['fs'].values.astype(float) if 'fs' in d else np.zeros(len(d));s.halt=d.st.values.astype(bool)|~(s.N>0);day=ms//86400000;s.ud=np.unique(g.day);s.di=np.minimum(np.searchsorted(s.ud,day),len(s.ud)-1);s.lo,s.hi=g.ms[0],pd.Timestamp('2021-07-01').value//10**6 if S=='B' else g.ms[-1];s.nm,s.nw,s.nd=ny(ms);s.T={}
+        s.d=d;s.g=g;s.tk=tk;s.px=px;ms=d.ms.values;s.ms=ms;s.a=[d[x].values.astype(float) for x in'ohlc'];s.N=d.N.values.astype(float);s.kc=d['kc'].values.astype(float) if 'kc' in d else np.full(len(d),.0086);s.fin=d.fin.values.astype(float);s.fs=d['fs'].values.astype(float) if 'fs' in d else np.zeros(len(d));s.halt=d.st.values.astype(bool)|~(s.N>0);day=ms//86400000;s.ud=np.unique(g.day);s.di=np.minimum(np.searchsorted(s.ud,day),len(s.ud)-1);s.lo,s.hi=g.ms[0],pd.Timestamp(os.environ.get('XAU_END','2021-07-01')).value//10**6 if S=='B' else g.ms[-1];s.nm,s.nw,s.nd=ny(ms);s.T={}
     def tf(s,n):
         if n not in s.T: s.T[n]=m.tf(s.d,n)
         return s.T[n]
