@@ -1,7 +1,7 @@
 """225巡目: 候補3の2版。数値は cand3.json だけから読む。決めごとは TICK_RESULTS.md。
 使い方: v2.py 費用(neg|real) 上乗せ,… 守りの遅れ(ミリ秒) 停止の時間 停止のずれ(時間) 滑り(ドルの千分の一) [start]"""
 import sys,os,json;A=sys.argv[1:]+['neg','0','300','0','0','50'][len(sys.argv)-1:];sys.argv=sys.argv[:1];import re,types,numpy as np,pandas as pd
-H=os.path.dirname(os.path.abspath(__file__));s=open(H+'/rb_acct.py').read();G=json.load(open(H+'/cand3.json'));HR=float(A[3]);OF=float(A[4])*3600000;ST=A[-1]=='start'
+H=os.path.dirname(os.path.abspath(__file__));s=open(H+'/rb_acct.py').read();G=json.load(open(H+'/cand3.json'));SET=json.loads(os.environ.get('V2_SET','{}'));assert all(k in G for k in SET);G.update(SET);HR=float(A[3]);OF=float(A[4])*3600000;ST=A[-1]=='start'
 def r(a,b,n=1):
     global s;assert s.count(a)==n,(s.count(a),a);s=s.replace(a,b)
 g=lambda k:repr(float(G[k]))

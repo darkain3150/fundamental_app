@@ -3,7 +3,7 @@ import os,sys,json,time,types,numpy as np
 ARG=sys.argv[1:];N=os.path.dirname(os.path.abspath(__file__));H=N+'/../loop';sys.path[:0]=[H,H+'/../mine',H+'/..']
 import engine
 W=os.environ['XAU_WORK']+'/loop_now/';engine.W=W;engine.H=N;engine.FILES=[H+'/engine.py',N+'/now.py',W+'A.npz',W+'B.npz',W+'C.npz'];os.environ['LOOP_DIR']=W
-OPEN=10                                                                # 2026年を開く回数の上限(以前の分と合わせる)
+OPEN=3                                                                 # 2026年を開く回数の上限(以前の分と合わせる)
 def confirm(book):
     """2026年(C)を開く。返すのは合否だけ。値は HIDDEN に書き、見ない"""
     import rb_path
