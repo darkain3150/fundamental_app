@@ -11,7 +11,10 @@ def months(de,days,end=None):
 def judge(Z,S,de,days,years,drop_first=True):
     m=months(de,days,S[22]+equity(S));m=m[1:-1] if drop_first else m;   # 最初と最後の途中の月を除く
     r=Z[0]/years
-    return dict(到達=int(Z[0]),年=round(r,2),失格=int(Z[1]),月数=len(m),月平均=round(float(m.mean()),2),二以上=int((m>=2).sum()),マイナス月=int((m<0).sum()),最長マイナス=run1(m<0),最長0台=run1((m>=0)&(m<1)),最悪月=round(float(m.min()),2),最悪日=round(Z[3]*100,2),最低=round(Z[4]-100,2),合格=[n for n,k in(('+8%年3回',r>=3),('各月2%',bool((m>=2).all())),('月平均3.5%',m.mean()>=3.5)) if k and Z[1]==0]),m
+    return dict(到達=int(Z[0]),年=round(r,2),失格=int(Z[1]),月数=len(m),月平均=round(float(m.mean()),2),二以上=int((m>=2).sum()),マイナス月=int((m<0).sum()),最長マイナス=run1(m<0),最長0台=run1((m>=0)&(m<1)),最悪月=round(float(m.min()),2),最悪日=round(Z[3]*100,2),最低=round(Z[4]-100,2),**five(Z),合格=[n for n,k in(('+8%年3回',r>=3),('各月2%',bool((m>=2).all())),('月平均3.5%',m.mean()>=3.5)) if k and five(Z)['五条件']=='守った']),m
+def five(Z):
+    """失格の5条件(監査 A005 の指摘1)。日次5%・全体10%は Z[1]、3%は群の確定損+含み損 Z[17]、10秒未満の量 Z[9]、30日は最長の空き Z[12](ミリ秒)"""
+    q=Z[9]/max(Z[7]+Z[8],1)*100;e=Z[12]/864e5;b=[n for n,k in(('日次5%・全体10%',Z[1]>0),('オープンリスク3%',Z[17]<-3),('10秒未満10%',q>10),('30日',e>30)) if k];return dict(群の損=round(float(Z[17]),2),十秒未満=round(float(q),3),空き日=round(float(e),1),五条件='・'.join(b)+' に触れた' if b else '守った')
 def equity(S): return S[0]+(S[1]*((S[12]-50*np.sign(S[1]))-S[4])*15./1e5 if S[1]!=0 else 0.)   # 終わりの有効証拠金(中値から片道の滑りだけ引いた近似)
 def spread(mins,begin,end):
     """+8%への到達の散らばり(監査 A002 の指摘1)。暦の年ごとの回数と、連続12か月の窓(1か月ずつずらす)ごとの回数。候補の報告に必ず並べる"""

@@ -41,6 +41,7 @@ def go(t,a,b,ms,w,st,nt,rt,cfg,S,Z,T,cT,mins,DE,d0,mon):
             if E/s[6]-1<Z[c,3]: Z[c,3]=E/s[6]-1
             fl=lot*(ex-s[4])*K if lot!=0 else 0.
             if fl<Z[c,5]: Z[c,5]=fl
+            if lot!=0 and s[16]+fl<Z[c,17]: Z[c,17]=s[16]+fl                   # 群(持ち高0から次の0まで)の確定した損益+含み損益の最悪(221巡目)
             if E>s[14]: s[14]=E
             if E/s[14]-1<Z[c,16]: Z[c,16]=E/s[14]-1
             bad=E<s[6]*.95 or E<90.
