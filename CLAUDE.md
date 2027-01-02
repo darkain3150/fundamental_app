@@ -5,11 +5,13 @@
 @docs/work/rules.md
 
 ## 作業前(必須。フックが強制する)
-1. `docs/work/` の `rules.md`、`rules_trading.md`、`findings.md`、`wiki.md`、`data_profiles.md` を Read で全文読む。続けて、フックが示す `docs/materials/` の資料の原文も全文読む(R48)
+1. `docs/work/` の `findings.md` と `articles_map.md` を全文、`wiki.md` を一覧(「## W000」の前)まで Read で読む。続けて、フックが示す `docs/materials/` の資料の原文を読む(R48・R60)。`rules.md` と `rules_trading.md` は上の読み込みで全文が渡っているので、二度読みしない
+   - wiki の本文とデータ台帳は、要る所だけを出す: `python3 .claude/hooks/find.py 語`(一覧)/`W091 W243`(本文)/`台帳 206巡目`。本文を出していない W番号は引用できない
+   - 道具の出力は要る行だけにする(`tail`・`cut`・集計)。画像や長い原文は、必要な時だけ読む
 2. `docs/work/task_log.md` の先頭に着手記録を書く。使う指摘(F)・知見(W)の番号を引用し、知見に基づく推論と新規の推論を分ける
 3. 着手記録に「逆算した理由の使い方」を書く。`research/xauusd/why/` の逆算文書のどの理由に当てるか(R33。検証でなければ「該当なし」と理由)
 4. 着手記録に「記事の点検」を書く(系統=◯◯/数値だけ=はい・いいえ/問い=測る前の問いと答え)。巡の決めごとは、結果を見る前に単独でコミットする(F022。対応表は `docs/work/articles_map.md`)
-5. データを検証に使うときは、先に `data_profiles.md` の台帳を作る(R12)
+5. データを検証に使うときは、先に `data_profiles.md` の台帳を作る(R12。既にある節は `find.py 台帳 語` で読む)
 
 会話の要約に残っている内容で代用せず、必ずファイル本体を読む。
 

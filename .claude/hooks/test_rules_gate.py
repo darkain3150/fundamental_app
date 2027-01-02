@@ -22,8 +22,14 @@ def check(name, ok):
 def read(n, **k): hook("PostToolUse", tool_name="Read", tool_input={"file_path": f"{W}/{n}", **k}, tool_response={})
 def log(body):
     p = W + "/task_log.md"; s = open(p).read(); i = s.index("## T"); open(p, "w").write(s[:i] + body + "\n" + s[i:])
-FILES = ["rules.md", "rules_trading.md", "findings.md", "wiki.md", "data_profiles.md"]
-c = hook("SessionStart", source="startup")["hookSpecificOutput"]["additionalContext"]; check("開始時に指摘と知見の一覧を渡す", "F001" in c and "W001" in c and len(c) < 10000)
+FILES = ["rules.md", "rules_trading.md", "findings.md", "wiki.md", "articles_map.md"]
+def find(*a): return subprocess.run([sys.executable, os.path.join(SRC, ".claude/hooks/find.py"), *a], capture_output=True, text=True, env={**os.environ, "CLAUDE_PROJECT_DIR": R}).stdout
+hook0 = hook
+def hook(ev, **kw):
+    o = hook0(ev, **kw)
+    if ev == "SessionStart": find("W002")   # 点検で引用する番号の本文を出しておく
+    return o
+c = hook("SessionStart", source="startup")["hookSpecificOutput"]["additionalContext"]; check("開始時は一覧でなく探し方だけを渡す", "find.py" in c and len(c) < 1500)
 hook("UserPromptSubmit", prompt="x")
 check("未読なら実行を拒否", denied(command="python3 a.py")); check("未読ならコード編集を拒否", denied("Edit", file_path=R + "/app.py")); check("未読ならサブエージェント起動を拒否", denied("Agent", prompt="x"))
 check("閲覧だけのコマンドは許可", not denied(command="cat a.md | head -3 && git status"))
@@ -35,6 +41,8 @@ check("全文既読でも着手記録がなければ拒否", denied(command="pyt
 B = "## T998 t\n- 知見に基づく推論: {}\n- 知見にない新規の推論: b\n- 枝分け: c\n"
 log(B.format("引用なし")); check("番号の引用がなければ拒否", denied(command="python3 a.py"))
 log(B.format("W999 を使う")); check("実在しない番号なら拒否", denied(command="python3 a.py"))
+find("ルール"); log(B.format("W010 を使う")); check("本文を出していない知見の引用を拒否(R60)", denied(command="python3 a.py")); find("W010"); check("本文を出せば引用できる", not denied(command="python3 a.py"))
+hook("UserPromptSubmit", prompt="x"); check("探す道具は、そろう前でも使える", not denied(command="python3 .claude/hooks/find.py W001")); check("探す道具に続けた変更は拒否", denied(command="python3 .claude/hooks/find.py W001; rm x"))
 log(B.format("W002 と F001 を使う")); check("そろえば許可", not denied(command="python3 a.py"))
 check("記録なしの終了を差し戻す", hook("Stop").get("decision") == "block"); check("差し戻しは繰り返さない", not hook("Stop", stop_hook_active=True))
 log(B.format("W002") + "- 結果: d\n- 記録: W002\n"); check("未コミットの終了を差し戻す", hook("Stop").get("decision") == "block")
@@ -108,4 +116,9 @@ log(fin); open(TR,"w").write("## 187巡目: x\n### 187巡目の結果\n"); rd([(
 rd([(187,"甲","いいえ","確かめられない")]); push(); check("確かめられないと書けば通す", not hook("Stop"))
 open(TR,"a").write("## 188巡目: x\n"); push(); open(TR,"a").write("### 188巡目の結果\n"); push(); check("一覧にない巡を差し戻す", "188巡目が" in hook("Stop").get("reason",""))
 rd([(187,"甲","いいえ","確かめられない"),(188,"乙","いいえ","はい")]); push(); check("先に固定した巡は通す", not hook("Stop"))
+# CLAUDE.md が自動で読み込む文書は、読み直しを求めない(R60)
+need=lambda c: c.split(" を Read")[0]; n0=next(i for i,l in enumerate(open(W+"/wiki.md").read().splitlines()) if l.startswith("## W"))
+open(R+"/CLAUDE.md","w").write("@docs/work/rules.md\n"); c=S("startup"); check("自動で渡る文書の二度読みを求めない", "rules" not in need(c) and "findings.md" in need(c))
+read("findings.md"); read("articles_map.md"); read("wiki.md",offset=1,limit=n0-1); check("wiki を一覧の途中まででは未読", "wiki.md" in need(S()))
+read("wiki.md",offset=1,limit=n0); check("wiki は一覧まで読めば既読", "wiki.md" not in need(S()))
 shutil.rmtree(T); print("失敗", fails); sys.exit(bool(fails))

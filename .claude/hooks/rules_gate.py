@@ -12,7 +12,9 @@ import fcntl, hashlib, json, os, re, shlex, subprocess, sys, tempfile
 
 ROOT = os.path.realpath(os.environ.get("CLAUDE_PROJECT_DIR") or os.path.join(os.path.dirname(os.path.abspath(__file__)), "../.."))
 WORK = os.path.join(ROOT, "docs/work")
-REQUIRED = ["rules.md", "rules_trading.md", "findings.md", "wiki.md", "data_profiles.md"]
+REQUIRED = ["rules.md", "rules_trading.md", "findings.md", "wiki.md", "articles_map.md"]
+# トークンを抑える決まり(R60): 二度読みと全文読みをやめる。代わりに、引用する番号は find.py で本文を出してからでないと使えない
+MATSIZE = 12000   # 1回の圧縮ごとに読み直す資料の字数(以前は36000)
 LOG = os.path.join(WORK, "task_log.md")
 MAT, MATLIST = os.path.join(ROOT, "docs/materials"), os.path.join(WORK, "materials.json")   # 渡された資料の原文(R48)
 UPLOADS = os.environ.get("RULES_GATE_UPLOADS") or os.path.expanduser("~/.claude/uploads")
@@ -66,13 +68,13 @@ def materials():
 
 
 def assign(turn):
-    """今回読む資料: 「毎回」は全部。「順番」は約3.6万字ずつの組を、読み終えて作業した後の読み直しのたびに1つ進める。"""
+    """今回読む資料: 「毎回」は全部。「順番」はMATSIZE 字ずつの組を、読み終えて作業した後の読み直しのたびに1つ進める。"""
     ms, rest, n = materials(), [[]], 0
     for m in ms:
         if m["when"] == "順番":
             k = m["chars"] // len(m["files"])   # 原文が消えても組み分けが変わらないよう、台帳の字数で分ける
             for f in m["files"]:
-                if rest[-1] and n + k > 36000:
+                if rest[-1] and n + k > MATSIZE:
                     rest.append([]); n = 0
                 rest[-1].append(f); n += k
     return [f for m in ms if m["when"] == "毎回" for f in m["files"]] + rest[turn % len(rest)]
@@ -95,6 +97,25 @@ def unread_mat(st):
     return out
 
 
+def loaded(n):
+    """CLAUDE.md の @ 読み込みで、圧縮の後も自動で全文が渡る文書か(渡るなら Read を求めない)。"""
+    a, b = "@docs/work/rules.md" in text(os.path.join(ROOT, "CLAUDE.md")), "@rules_trading.md" in text(os.path.join(WORK, "rules.md"))
+    return n == "rules.md" and a or n == "rules_trading.md" and a and b
+
+
+def lines_needed(n):
+    """読む行数。wiki は一覧まで(本文は find.py で要る番号だけ)。"""
+    t = text(os.path.join(WORK, n)).splitlines()
+    return next((i for i, l in enumerate(t) if l.startswith("## W")), len(t)) if n == "wiki.md" else len(t)
+
+
+def unseen(ids, st):
+    """この文脈(前の開始・圧縮より後)で、find.py で本文を出していない番号。findings は全文を読むので F は除く。"""
+    import find
+    s = find.shown()
+    return sorted(i for i in ids if i[0] == "W" and s.get(i, 0) < st.get("since", 0))
+
+
 def missing(st):
     return [f for f in st.get("mat", []) if not text(os.path.join(MAT, f))]
 
@@ -106,22 +127,20 @@ def unregistered():
                   if f.lower().endswith((".pdf", ".md", ".txt", ".docx")) and not f.startswith(".") and f.split("-")[0] not in known)
 
 
-def index():
-    rows = [l for n in ("findings.md", "wiki.md") for l in text(os.path.join(WORK, n)).splitlines()
-            if re.match(r"\| [FW]\d{3} ", l)]
-    # 1万字を超えるとフックの出力が途中で切られるので、表題を等しく縮める(本文は必読ファイルにある)
-    w = next((w for w in (400, 120, 90, 70, 55, 45, 35, 25) if sum(min(len(r), w) + 1 for r in rows) < 8300), 15)
-    return "\n".join(r if len(r) <= w else r[:w] + "…" for r in rows)
-
-
 def known_ids():
-    return set(re.findall(r"^\| ([FW]\d{3}) ", index(), re.M))
+    return set(re.findall(r"^\| ([FW]\d{3}) ", text(os.path.join(WORK, "findings.md")) + "\n" + text(os.path.join(WORK, "wiki.md")), re.M))
+
+
+HOWTO = "指摘・知見を探す: python3 .claude/hooks/find.py 語(一覧)/W091 F023(本文)/台帳 語(データ台帳)。W番号は本文を出してから引用する。"
+
 
 
 def unread(st):
     out = []
     for n in REQUIRED:
-        total = len(text(os.path.join(WORK, n)).splitlines())
+        if loaded(n):
+            continue
+        total = lines_needed(n)
         got = set()
         for a, b in st["read"].get(n, []):
             got.update(range(a, b + 1))
@@ -153,6 +172,9 @@ def log_problems(st):
         bad.append("「知見に基づく推論」に、実在する F番号・W番号の引用がない(該当がなければ最も近い番号と、使えない理由を書く)")
     if cited - known_ids():
         bad.append("存在しない番号を引用している: " + ", ".join(sorted(cited - known_ids())))
+    new = unseen(cited & known_ids(), st)
+    if new:
+        bad.append(f"本文を見ずに引用している: {' '.join(new)}(python3 .claude/hooks/find.py {' '.join(new)} で読む。R60)")
     if why_files() and not (cites_why(e, USE) or field(e, USE).startswith("該当なし")):
         bad.append(f"最新の着手記録に「{USE}」がない(R33。research/xauusd/why/ の逆算文書を挙げ、どの理由に当てる検証かを書く。検証でない作業は「該当なし」と理由)")
     return bad + article_problems(e)
@@ -240,6 +262,8 @@ def readonly(cmd):
             continue
         if s[0] == "git" and len(s) > 1 and s[1] in GIT_READONLY and not any(a.startswith("--output") for a in s):
             continue
+        if s[0] == "python3" and len(s) > 1 and os.path.realpath(os.path.join(ROOT, s[1])) == os.path.join(ROOT, ".claude/hooks/find.py"):
+            continue
         if s[0] not in READONLY or (s[0] == "rg" and any(a.startswith("--pre") for a in s)):
             return False
     return True
@@ -310,7 +334,7 @@ def main():
     fcntl.flock(lock, fcntl.LOCK_EX)
 
     if ev == "SessionStart":
-        st = load(sid)
+        st = load(sid); st["since"] = __import__("time").time()
         if not (d.get("source") == "compact" and st.get("passed") is False and "mat" in st):
             st["read"], st["total"] = {}, {}
             if not st.get("mat"):
@@ -321,28 +345,28 @@ def main():
         st["passed"] = False   # 次に作業系ツールを許可した時に True になる
         save(sid, st)
         docs, mats = [os.path.basename(p) for p in unread(st)], unread_mat(st)
-        emit(ev, additionalContext="【作業ルール】作業の前に" + (" docs/work の " + "、".join(docs) + " を Read で全文読み、" if docs else "(必読5ファイルは読み終えていて、作業はまだ始めていない)") + "docs/work/task_log.md の先頭に着手記録を書くこと。そろうまで作業系ツールは拒否される。" +
+        emit(ev, additionalContext="【作業ルール】作業の前に" + (" docs/work の " + "、".join(docs) + " を Read で読み(wiki.md は「## W000」の前の一覧まで)、" if docs else "(必読の文書は読み終えていて、作業はまだ始めていない)") + "docs/work/task_log.md の先頭に着手記録を書くこと。そろうまで作業系ツールは拒否される。" +
              (f"\n【渡された資料(R48)】次の原文も Read で全文読む(docs/materials/): {'、'.join(mats)}" if mats else "") +
-             (f"\n【原文が見つからない資料】{'、'.join(missing(st))} は読めない。要約で代用せず、利用者に再送を頼む。" if missing(st) else "") + "\n登録済みの指摘(F)と知見(W):\n" + index())
+             (f"\n【原文が見つからない資料】{'、'.join(missing(st))} は読めない。要約で代用せず、利用者に再送を頼む。" if missing(st) else "") + "\n" + HOWTO)
     elif ev == "SubagentStart" and d.get("agent_type") == "Explore":
         return   # 監査役(R59)には、書き手の知見・指摘の一覧を見せない
     elif ev == "SubagentStart":
-        emit(ev, additionalContext="このリポジトリの規則: docs/work/rules.md を Read で読んで従う。推測で答えず、確認していないことは未確認と書く。関係する指摘(F)と知見(W)は docs/work の findings.md と wiki.md を読む。\n" + index())
+        emit(ev, additionalContext="このリポジトリの規則: docs/work/rules.md を Read で読んで従う。推測で答えず、確認していないことは未確認と書く。関係する指摘(F)と知見(W)は docs/work の findings.md と wiki.md を読む。\n" + HOWTO)
     elif ev == "UserPromptSubmit" and not sub:
         st = load(sid)
         st["log"], st["worked"] = digest(LOG), False
         save(sid, st)
         emit(ev, additionalContext="【作業ルール】この依頼で作業するなら、先に task_log.md の先頭へ着手記録(知見に基づく推論/知見にない新規の推論/枝分け)を書く。指摘を受けた場合は findings.md に起票する。未読: " +
-             ("、".join(unread(st)) or "なし") + "\n" + index())
+             ("、".join(unread(st)) or "なし") + "。" + HOWTO)
     elif ev == "PostToolUse" and d.get("tool_name") == "Read" and not sub:
         p = os.path.realpath(d["tool_input"].get("file_path", ""))
         n = os.path.basename(p)
         if os.path.dirname(p) == WORK and n in REQUIRED:
-            total = len(text(p).splitlines())
+            total = lines_needed(n)
             resp = d.get("tool_response")
             f = (resp.get("file") if isinstance(resp, dict) else None) or {}
             a = f.get("startLine") or d["tool_input"].get("offset") or 1
-            cnt = f.get("numLines") or d["tool_input"].get("limit") or total
+            cnt = f.get("numLines") or d["tool_input"].get("limit") or len(text(p).splitlines())
             st = load(sid)
             st["read"].setdefault(n, []).append([a, a + cnt - 1])
             st.setdefault("total", {})[n] = total
