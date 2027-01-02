@@ -1,6 +1,6 @@
 """様子を見る。status.py / 記録をリポジトリへ写す: status.py save / 何か起きるまで待つ: status.py watch 分"""
 import os,sys,json,time,shutil,gzip
-H=os.path.dirname(os.path.abspath(__file__));W=os.environ['XAU_WORK']+'/loop/';S=H+'/state/'
+H=os.path.dirname(os.path.abspath(__file__));_=os.environ.get('LOOP_NAME','loop_now');W=os.environ['XAU_WORK']+'/'+_+'/';S=H+'/../'+_+'/state/'   # 201巡目から直近のループ。以前の方は LOOP_NAME=loop
 def age(): p=W+'ledger.jsonl';return (time.time()-os.path.getmtime(p))/60 if os.path.exists(p) else 1e9
 def show():
     L=sum(1 for _ in open(W+'ledger.jsonl')) if os.path.exists(W+'ledger.jsonl') else 0;print('研究',L,'最後の記録から(分)',round(age(),1),'★' if os.path.exists(W+'STAR.json') else '')
