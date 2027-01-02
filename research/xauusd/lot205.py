@@ -6,7 +6,7 @@ def trades():
     k,P,T,_=c.run();T=T[(T.ms>=B0)&(T.ms<B1)].reset_index(drop=True);z=np.load(W+'a203_0.npz');s=pd.Series(np.sign(z['w']),index=z['ms']).reindex(T.ms).values;q=pd.to_datetime(T.ms,unit='ms',utc=True).dt.tz_convert('America/New_York');m=q.dt.hour*60+q.dt.minute
     f=q.dt.normalize()+pd.Timedelta(minutes=1015);f=f.where(m<1015,(q.dt.normalize()+pd.DateOffset(days=1))+pd.Timedelta(minutes=1015));T['fx']=f.dt.tz_convert('UTC').dt.tz_localize(None).values.astype('datetime64[ms]').astype('int64');T['r1']=True;T['r2']=s==T.D;T['r3']=T.r2&(m>=210)&(m<720);return T
 @njit
-def go(t,a,b,ms,D,sl,tp,fx,use,lot,cut,X,out,no):
+def go(t,a,b,ms,D,sl,tp,fx,use,lot,cut,X,out,no,eq=0.):
     # X: 0残高 1向き 2建値 3次の取引 4建てた時刻 5持っている取引 6日 7日の基準 8休む日 9最低 10最悪日 11失格 12到達 13見送り3% 14見送り日次 15 持っていて見送り
     KU=15e-5;K=X[16]*KU                                                   # 価格は0.001$単位、資金は1,000万円=100
     for i in range(len(t)):
@@ -33,7 +33,9 @@ def go(t,a,b,ms,D,sl,tp,fx,use,lot,cut,X,out,no):
             f=min(1.,max(0.,(X[0]-93)/7)) if cut else 1.
             if cut and X[0]>106: f=min(f,.5)
             L=np.floor(lot*f*100+1e-9)/100
-            if L<.01: X[17]+=1;continue
+            if eq>0:
+                p=a[i]+50 if D[j]>0 else b[i]-50;L=min(L,np.floor(eq/max((D[j]*(p-sl[j])+50)*KU,1e-9)*100+1e-9)/100)
+            if L<.01 or D[j]*((a[i] if D[j]>0 else b[i])-sl[j])<=0 or D[j]*(tp[j]-(a[i] if D[j]>0 else b[i]))<=0: X[17]+=1;continue
             K=L*KU
             p=a[i]+50 if D[j]>0 else b[i]-50;risk=(D[j]*(p-sl[j])+(a[i]-b[i])*0+50)*K
             if risk>3: X[13]+=1;continue
