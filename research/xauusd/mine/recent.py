@@ -32,7 +32,7 @@ def patch():
     i0=k8.Base.__init__
     def init(s,S,d,g,*a,**k): i0(s,S,d,g,*a,**k);s.lo,s.hi=T(RG[S][1]),T(RG[S][2])   # 元の終わりは 2021-07-01 に固定されている
     k8.Base.__init__=init
-    m.bars=bars;engine.Side=G;m.engine.Side=G;pickle.dump=lambda *a,**k:None;return m
+    m.END=RG['B'][2];m.bars=bars;engine.Side=G;m.engine.Side=G;pickle.dump=lambda *a,**k:None;return m
 if __name__=='__main__':
     if ARG==['check']:
         import mtf182 as m;d=all_();x=m.bars('B');q=d.merge(x,on='ms',suffixes=('','_0'));q=q[q.N_0>0];print('以前の足との最大の差(2020〜2021年6月)',len(q),{k:float((q[k].astype(float)-q[k+'_0'].astype(float)).abs()[q.ms>=T('2020-01-01')].max()) for k in('o','h','l','c','N','st')},'金利',float(q.fin.sum()),float(q.fin_0.sum()),'最後',pd.to_datetime(d.ms.iloc[-1],unit='ms'))

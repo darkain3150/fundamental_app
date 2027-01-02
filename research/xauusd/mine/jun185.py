@@ -77,7 +77,7 @@ def signals(d,sg,mid):
 class Part(m.Part):
     def __init__(s,S,mid=60,d=None,g=None):
         s.g=g or (engine.Side(engine.W+S+'.npz') if d is None else None);s.d=m.bars(S) if d is None else d;ms=s.d.ms.values;day=ms//86400000;s.ud=np.unique(s.g.day) if s.g else np.unique(day);s.di=np.minimum(np.searchsorted(s.ud,day),len(s.ud)-1)
-        s.kc=s.d['kc'].values if 'kc' in s.d else np.full(len(ms),.0086);s.fs=s.d['fs'].values if 'fs' in s.d else np.zeros(len(ms));s.lo=ms.searchsorted(s.g.ms[0]) if s.g else 0;s.hi=ms.searchsorted(pd.Timestamp('2021-07-01').value//10**6 if S=='B' else s.g.ms[-1]) if s.g else len(ms)
+        s.kc=s.d['kc'].values if 'kc' in s.d else np.full(len(ms),.0086);s.fs=s.d['fs'].values if 'fs' in s.d else np.zeros(len(ms));s.lo=ms.searchsorted(s.g.ms[0]) if s.g else 0;s.hi=ms.searchsorted(pd.Timestamp(getattr(m,'END','2021-07-01')).value//10**6 if S=='B' else s.g.ms[-1]) if s.g else len(ms)
         s.q15=np.zeros(len(ms),bool);s.q15[m.tf(s.d,mid)[0].k.values]=True;s.sig={}
         for sg in(1,-1): q=signals(s.d,sg,mid);s.sig[sg]=q[(q.i>=s.lo)&(q.i<s.hi)].reset_index(drop=True)
 def pick(q,drop=(),kind=None,only=None):

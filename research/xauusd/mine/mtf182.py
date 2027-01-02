@@ -104,7 +104,7 @@ COND=['線','強さ','地合い','形','更新']
 class Part:
     def __init__(s,S,d=None,g=None):
         s.g=g or (engine.Side(engine.W+S+'.npz') if d is None else None);s.d=bars(S) if d is None else d;ms=s.d.ms.values;day=ms//86400000;s.ud=np.unique(s.g.day) if s.g else np.unique(day);s.di=np.minimum(np.searchsorted(s.ud,day),len(s.ud)-1);s.sig={};s.kc=s.d['kc'].values if 'kc' in s.d else np.full(len(ms),.0086);s.fs=s.d['fs'].values if 'fs' in s.d else np.zeros(len(ms))
-        s.lo=ms.searchsorted(s.g.ms[0]) if s.g else 0;s.hi=ms.searchsorted(pd.Timestamp('2021-07-01').value//10**6 if S=='B' else s.g.ms[-1]) if s.g else len(ms);nx=np.r_[ms[1:],ms[-1]+FIVE];u=pd.DatetimeIndex(pd.to_datetime(ms,unit='ms',utc=True)).minute;s.q15=np.zeros(len(ms),bool);s.q15[tf(s.d,T2)[0].k.values]=True
+        s.lo=ms.searchsorted(s.g.ms[0]) if s.g else 0;s.hi=ms.searchsorted(pd.Timestamp(globals().get('END','2021-07-01')).value//10**6 if S=='B' else s.g.ms[-1]) if s.g else len(ms);nx=np.r_[ms[1:],ms[-1]+FIVE];u=pd.DatetimeIndex(pd.to_datetime(ms,unit='ms',utc=True)).minute;s.q15=np.zeros(len(ms),bool);s.q15[tf(s.d,T2)[0].k.values]=True
         for sg in(1,-1):
             F=feat(s.d,sg)
             for k in'tr': q=signals(F,k);s.sig[k,sg]=q[(q.i>=s.lo)&(q.i<s.hi)].reset_index(drop=True)
