@@ -17,6 +17,7 @@ def problems():
     out = []
     for f in sorted(os.listdir(A)) if os.path.isdir(A) else []:
         if not re.fullmatch(r"A\d{3}\.md", f): continue
+        if not re.search(r"^- 監査した時点の巡: \d+", text(f"{A}/{f}"), re.M): out.append(f"監査 {f} に「- 監査した時点の巡: 番号」の行がない")
         for x in re.split(r"^(?=### 指摘)", text(f"{A}/{f}"), flags=re.M)[1:]:
             if not re.search(r"^- 返事: (採用|不採用|利用者へ).{5,}", x, re.M): out.append(f"監査 {f} の「{x.splitlines()[0][4:40]}」に返事がない(- 返事: 採用/不採用/利用者へ と理由)")
     return out
