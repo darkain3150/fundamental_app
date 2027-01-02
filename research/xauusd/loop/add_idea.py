@@ -1,6 +1,8 @@
 """案の登録口。標準入力の1行1案を点検し、通ったものだけ ideas.jsonl に足す(W195 と I016・I018・I020 の誤りの再発防止)
 点検: 番号の重なり / 名前が部品に当たる / 合図が前半・後半とも30回以上 / 子を100回作れる。1つでも落ちたら、全部足さない"""
-import sys,json,tempfile,os,numpy as np,loop
+import sys,json,tempfile,os,numpy as np
+sys.path.insert(0,os.path.dirname(os.path.abspath(__file__))+'/../loop_now');_a=sys.argv;sys.argv=_a[:1];import now;sys.argv=_a   # 合図は、今のループと同じ直近の期間で数える(T192。以前は古い期間で数えていた)
+import loop
 MIN=30
 def check(new):
     """落ちた理由の一覧(空なら合格)"""
