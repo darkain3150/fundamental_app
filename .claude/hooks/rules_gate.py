@@ -181,7 +181,11 @@ def article_problems(e):
         out.append(f"「{fam.group(1).strip()}」が3回続いている。別の系統にする(ROUNDS.md、M03)")
     if num.group(1) == "はい" and sum(x[2] == "はい" for x in r[-9:]) >= 2:
         out.append("数値だけの変更が直近10巡の2割を超える。新しい考え方にする(ROUNDS.md、M03)")
-    return out
+    import audit   # 独立した監査(R59)
+    n = audit.since()
+    if n is not None and n >= audit.EVERY and "監査" not in fam.group(1):
+        out.append(f"前の監査から{n}巡たった。先に独立した監査を受ける(docs/work/audit/README.md。R59)")
+    return out + audit.problems()
 
 
 def unfixed():
@@ -320,6 +324,8 @@ def main():
         emit(ev, additionalContext="【作業ルール】作業の前に" + (" docs/work の " + "、".join(docs) + " を Read で全文読み、" if docs else "(必読5ファイルは読み終えていて、作業はまだ始めていない)") + "docs/work/task_log.md の先頭に着手記録を書くこと。そろうまで作業系ツールは拒否される。" +
              (f"\n【渡された資料(R48)】次の原文も Read で全文読む(docs/materials/): {'、'.join(mats)}" if mats else "") +
              (f"\n【原文が見つからない資料】{'、'.join(missing(st))} は読めない。要約で代用せず、利用者に再送を頼む。" if missing(st) else "") + "\n登録済みの指摘(F)と知見(W):\n" + index())
+    elif ev == "SubagentStart" and d.get("agent_type") == "Explore":
+        return   # 監査役(R59)には、書き手の知見・指摘の一覧を見せない
     elif ev == "SubagentStart":
         emit(ev, additionalContext="このリポジトリの規則: docs/work/rules.md を Read で読んで従う。推測で答えず、確認していないことは未確認と書く。関係する指摘(F)と知見(W)は docs/work の findings.md と wiki.md を読む。\n" + index())
     elif ev == "UserPromptSubmit" and not sub:
