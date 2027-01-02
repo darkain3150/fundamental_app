@@ -490,5 +490,20 @@
   "files": [
    "M36.txt"
   ]
+ },
+ {
+  "id": "M37",
+  "when": "順番",
+  "uploads": [
+   "bc146cdd"
+  ],
+  "title": "論文 Forecast-to-Fill(arXiv 2511.08571v1)",
+  "chars": 92586,
+  "sha256": "bf9d4b534b5555eb",
+  "files": [
+   "M37-1.txt",
+   "M37-2.txt",
+   "M37-3.txt"
+  ]
  }
 ]
