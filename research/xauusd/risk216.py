@@ -3,7 +3,7 @@ import sys,os,numpy as np,pandas as pd,rest203 as R
 from numba import njit
 K=15e-5
 def data(i=2):
-    h=R.base();z=np.load(R.W+f'a203_{i}.npz');k=z['ms']//300000;g=h.reindex(k);ok=(k>=pd.Timestamp('2023-01-31').value//300000000000)&g.o.notna().values;k=k[ok];g=g[ok];w=z['w'][ok]*18/K;st=z['st'][ok]
+    h=R.base();z=np.load(os.environ.get('V2_SIG') or R.W+f'a203_{i}.npz');k=z['ms']//300000;g=h.reindex(k);ok=(k>=pd.Timestamp('2023-01-31').value//300000000000)&g.o.notna().values;k=k[ok];g=g[ok];w=z['w'][ok]*18/K;st=z['st'][ok]
     o=g.o.values*1000;yr=pd.to_datetime(k*300000,unit='ms').year;q=np.array([R.P90[str(y)]/2+50 for y in yr]);d=k*300000//86400000;s=np.flatnonzero(np.r_[True,d[1:]!=d[:-1]]);e=np.r_[s[1:],len(d)]
     hi=np.nanmax(np.c_[g.h.values*1000,o],1);lo=np.nanmin(np.c_[g.l.values*1000,o],1);return k,w,o,hi-o,lo-o,q,np.nan_to_num(g.fin.values*1000),np.r_[np.diff(o),0.],s,e,d[s],st
 @njit(cache=True)
