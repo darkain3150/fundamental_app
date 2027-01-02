@@ -6,5 +6,5 @@ import acct203 as C,judge58 as J
 R_.load=C.neg;add=[float(x) for x in A[1].split(',')];i=int(A[2]);B=pd.Timestamp('2023-01-31');E=pd.Timestamp('2026-12-01');yr=(E-B).days/365.25
 Z,T,cT,mins,S=R_.run([(18.,1,x,0.,0,(B-pd.Timestamp(0)).days) for x in add],C.F(i))
 for k,x in enumerate(add):
-    j,m=J.judge(Z[k],S[k],R_.run.DE[k],R_.run.days,yr);h=mins[k][mins[k][:,2]==1][:,0];h=pd.to_datetime(h,unit='ms');st=pd.date_range('2023-02-01','2025-12-01',freq='MS');q=np.array([((h>=a)&(h<a+pd.DateOffset(years=1))).sum() for a in st])
-    print(C.NM[i],'遅れ',int(A[0])/1000,'秒 上乗せ',x,'% |',{int(y):int((h.year==y).sum()) for y in range(2023,2027)},'12か月の窓',len(q),'最小',q.min(),'中央',np.median(q),'3回以上%',round((q>=3).mean()*100),j,flush=True)
+    j,m=J.judge(Z[k],S[k],R_.run.DE[k],R_.run.days,yr)
+    print(C.NM[i],'遅れ',int(A[0])/1000,'秒 上乗せ',x,'% |',J.spread(mins[k],B,E),j,flush=True)
