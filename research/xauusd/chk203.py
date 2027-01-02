@@ -21,7 +21,7 @@ def run(opt=(),x=None,st=None):
     e15,e60,e21=Ema(36),Ema(55),Ema(21);cur15=cur60=None;ag=al=0.;side=0;Q=[];pend=None;ntr=0;last=-99;R=[];P=np.zeros(n,np.int8);skip=0;up1=dn1=None;sec=None;wait=False;key=None
     for i in range(n):
         m=M[i];force=m==1015
-        if force: R+=[(q[0],q[3],i,2) for q in Q];Q=[]
+        if force: R+=[(q[0],q[3],i,2,q[1],q[2]) for q in Q];Q=[]
         if pend:
             if not st.get(int(k[i]),True) and not force: Q.append(pend+(i,))
             else: skip+=1
@@ -29,8 +29,8 @@ def run(opt=(),x=None,st=None):
         keep=[]                                                     # Q: 持っている建玉(向き,損切り,利確,建てた足)。'two' の時だけ2つまで
         for q in Q:
             pos,sl,tp,ent=q;P[i]+=pos
-            if (pos>0 and l[i]<=sl) or (pos<0 and h[i]>=sl): R.append((pos,ent,i,1))
-            elif (pos>0 and h[i]>=tp) or (pos<0 and l[i]<=tp): R.append((pos,ent,i,3))
+            if (pos>0 and l[i]<=sl) or (pos<0 and h[i]>=sl): R.append((pos,ent,i,1,sl,tp))
+            elif (pos>0 and h[i]>=tp) or (pos<0 and l[i]<=tp): R.append((pos,ent,i,3,sl,tp))
             else: keep.append(q)
         Q=keep
         if not Q and 'gap' in opt: last=-99
@@ -72,7 +72,7 @@ def run(opt=(),x=None,st=None):
             y=[c[j]-((h[j-19:j+1].max()+l[j-19:j+1].min())/2+c[j-19:j+1].mean())/2 for j in range(i-19,i+1)];lr=np.polyval(np.polyfit(np.arange(20),y,1),19)
             if s*lr>=0 or ntr>=2 or i-last<(5 if 'gap' in opt else 4): continue
             S=D-.5 if s>0 else U+.5;pend=(s,S,C+3*(C-S));ntr+=not Q;last=i
-    T=pd.DataFrame(R,columns=['D','E','X','w']);T['ms']=k[T.E]*300000;T['mx']=k[T.X]*300000;return k,P,T,skip
+    T=pd.DataFrame(R,columns=['D','E','X','w','sl','tp']);T['ms']=k[T.E]*300000;T['mx']=k[T.X]*300000;return k,P,T,skip
 if __name__=='__main__':
     if sys.argv[1]=='bars': bars();sys.exit()
     z=np.load(W+'a203_1.npz');ref=pd.Series(np.sign(z['w']),index=z['ms']//300000)
